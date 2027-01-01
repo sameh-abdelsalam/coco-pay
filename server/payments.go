@@ -317,10 +317,10 @@ func digits(s string) string {
 }
 
 // fits says when a transfer may pay a payment by itself: the exact amount, one of the numbers the
-// customer wrote, and a message that came after the payment was asked for (10 minutes allow for a
-// phone's clock). A transfer from before is money for something else.
+// customer wrote, a message that came after the payment was asked for (10 minutes allow for a phone's
+// clock; money from before is for something else), and not the second message about one transfer.
 const fits = `p.store_id = t.store_id AND p.amount = t.amount AND p.claims && t.last4 AND p.status IN ('pending', 'failed')
-	AND p.expires_at > NOW() AND t.payment_id IS NULL AND NOT t.suspect AND t.received_at >= p.created_at - INTERVAL '10 minutes'`
+	AND p.expires_at > NOW() AND t.payment_id IS NULL AND NOT t.duplicate AND t.received_at >= p.created_at - INTERVAL '10 minutes'`
 
 // settle pays the payment if a transfer that is here already fits it.
 func (s *server) settle(ctx context.Context, tx pgx.Tx, p *payment) error {

@@ -56,7 +56,7 @@ CREATE TABLE transfers (
     amount BIGINT NOT NULL CHECK (amount > 0),
     last4 TEXT[] NOT NULL,
     sender TEXT NOT NULL,
-    suspect BOOLEAN NOT NULL DEFAULT FALSE,
+    duplicate BOOLEAN NOT NULL DEFAULT FALSE, -- a second message about a transfer already here
     received_at TIMESTAMPTZ NOT NULL,
     payment_id UUID UNIQUE REFERENCES payments(id) ON DELETE CASCADE, -- one transfer pays one payment, once
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

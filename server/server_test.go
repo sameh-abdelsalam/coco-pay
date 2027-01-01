@@ -170,6 +170,9 @@ func TestOneTransferPaysOnce(t *testing.T) {
 	r.ok("POST", page+"/claim", "", map[string]any{"last4": "4561"})
 	r.ok("POST", "/v1/device/transfers", r.link(), m)
 	r.status(b, "pending")
+	// The bank writes about the same transfer in its own words.
+	r.ok("POST", "/v1/device/transfers", r.dev, r.message("bank", 50000, time.Now(), "4561"))
+	r.status(b, "pending")
 	r.refused("transfer_used", "POST", "/v1/payments/"+b+"/confirm", r.key, map[string]any{"by": "منى", "transfer": m["id"]})
 }
 
@@ -180,17 +183,13 @@ func TestWhatDoesNotMatch(t *testing.T) {
 	for i, m := range []map[string]any{
 		r.message("1", 49999, time.Now(), "4561"),
 		r.message("2", 50000, time.Now(), "4562"),
-		r.message("3", 50000, time.Now().Add(-time.Hour), "4561"),
+		r.message("3", 50000, time.Now().Add(-25*time.Hour), "4561"),
 	} {
 		r.ok("POST", "/v1/device/transfers", r.dev, m)
 		if r.ok("GET", "/v1/payments/"+a, r.key, nil)["status"] != "pending" {
 			t.Fatalf("message %d paid", i+1)
 		}
 	}
-	bad := r.message("4", 50000, time.Now(), "4561")
-	bad["suspect"] = true
-	r.ok("POST", "/v1/device/transfers", r.dev, bad)
-	r.status(a, "pending")
 	// Two orders that both fit: nobody can tell whose it is.
 	_, page = r.payment("b", 50000)
 	r.ok("POST", page+"/claim", "", map[string]any{"last4": "4561"})

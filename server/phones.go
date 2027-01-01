@@ -173,17 +173,17 @@ type transfer struct {
 	Last4      []string   `json:"last4"`
 	Sender     string     `json:"sender"`
 	ReceivedAt time.Time  `json:"received_at"`
-	Suspect    bool       `json:"suspect"`
+	Duplicate  bool       `json:"duplicate"`  // a second message about one transfer: pays nothing by itself
 	PaymentID  *uuid.UUID `json:"payment_id"` // what it paid, null when nothing
 	Reference  string     `json:"reference"`  // that payment's reference and label
 	Label      string     `json:"label"`
 }
 
-const transferColumns = `t.id, t.amount, t.last4, t.sender, t.received_at, t.suspect, t.payment_id, COALESCE(p.reference, ''), COALESCE(p.label, '')`
+const transferColumns = `t.id, t.amount, t.last4, t.sender, t.received_at, t.duplicate, t.payment_id, COALESCE(p.reference, ''), COALESCE(p.label, '')`
 
 func scanTransfer(row pgx.Row) (transfer, error) {
 	var t transfer
-	err := row.Scan(&t.ID, &t.Amount, &t.Last4, &t.Sender, &t.ReceivedAt, &t.Suspect, &t.PaymentID, &t.Reference, &t.Label)
+	err := row.Scan(&t.ID, &t.Amount, &t.Last4, &t.Sender, &t.ReceivedAt, &t.Duplicate, &t.PaymentID, &t.Reference, &t.Label)
 	t.ReceivedAt = t.ReceivedAt.UTC()
 	return t, err
 }
@@ -214,7 +214,6 @@ func (s *server) addTransfer(w http.ResponseWriter, r *http.Request, d phone) {
 		Last4      []string  `json:"last4"`
 		Sender     string    `json:"sender"`
 		ReceivedAt time.Time `json:"received_at"`
-		Suspect    bool      `json:"suspect"`
 	}
 	err := read(r, &in)
 	if err == nil {
@@ -246,9 +245,13 @@ func (s *server) addTransfer(w http.ResponseWriter, r *http.Request, d phone) {
 	}
 	var t transfer
 	err = s.inStore(r.Context(), d.store, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(r.Context(), `INSERT INTO transfers (store_id, id, device_id, amount, last4, sender, suspect, received_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (store_id, id) DO NOTHING`,
-			d.store, in.ID, d.id, in.Amount, in.Last4, in.Sender, in.Suspect, in.ReceivedAt); err != nil {
+		// The wallet and the bank may both write about one transfer. Without this, one transfer would
+		// pay two orders of the same amount.
+		if _, err := tx.Exec(r.Context(), `INSERT INTO transfers (store_id, id, device_id, amount, last4, sender, received_at, duplicate)
+			SELECT $1, $2, $3, $4, $5::text[], $6, $7::timestamptz, EXISTS (SELECT 1 FROM transfers WHERE store_id = $1 AND amount = $4 AND last4 && $5::text[]
+				AND NOT duplicate AND received_at BETWEEN $7::timestamptz - INTERVAL '1 day' AND $7::timestamptz + INTERVAL '1 day')
+			ON CONFLICT (store_id, id) DO NOTHING`,
+			d.store, in.ID, d.id, in.Amount, in.Last4, in.Sender, in.ReceivedAt); err != nil {
 			return err
 		}
 		if _, err := s.matchTransfer(r.Context(), tx, d.store, in.ID); err != nil {
