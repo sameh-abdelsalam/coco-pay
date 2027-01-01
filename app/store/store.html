@@ -1,0 +1,10 @@
+<!doctype html><html lang="ar"><meta charset="utf-8"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="phone.css">
+<style>#c{width:1080px;height:1920px}h1{font-size:76px;line-height:1.25;padding-top:92px}p{font-size:38px;line-height:1.5;color:#D0D0D0;margin-top:16px}
+.ph{width:716px;left:182px;top:392px;border-radius:72px;padding:14px}.ph img{border-radius:58px}.sb{top:14px;padding:22px 58px 0;font-size:27px}</style>
+<body><div id="c"><h1 class="m"></h1><p></p><div class="ph"><img></div></div><script src="sb.js"></script><script>
+const S={home:['طلباتك بتتأكد <span class="g">لوحدها</span>','يقرا رسالة التحويل، ويأكد الطلب في متجرك'],
+transfers:['كل تحويل <span class="g">قدامك</span>','المبلغ، وآخر 4 أرقام، والطلب اللي اتأكد'],
+senders:['اختار <span class="g">محفظتك أو بنكك</span>','يقرا رسايل الجهات اللي تختارها بس'],
+consent:['رسايلك بتفضل <span class="g">على هاتفك</span>','والمتجر يوصله بيانات التحويل بس'],
+link:['اربط هاتفك <span class="g">بمسح كود</span>','من غير حساب جديد ولا كلمة سر']}[location.hash.slice(1)];
+document.querySelector('h1').innerHTML=S[0];document.querySelector('p').textContent=S[1];document.querySelector('img').src=location.hash.slice(1)+'.png'</script></body></html>
