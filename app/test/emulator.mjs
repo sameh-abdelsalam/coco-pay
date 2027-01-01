@@ -6,7 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 export { sleep };
 export const app = 'com.cocoorders.coco_pay';
 export const wallet = '1111';
-export const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 180_000 });
+export const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 180_000, maxBuffer: 64 << 20 });
 export const sh = (command) => adb('shell', command);
 export const sms = (from, text) => adb('emu', 'sms', 'send', from, text);
 export const step = (text) => console.log(`${new Date().toISOString().slice(11, 19)} ${text}`);
