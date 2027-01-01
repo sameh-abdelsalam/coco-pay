@@ -1,0 +1,28 @@
+# The whole server: the database, CoCo Pay, and Caddy for https. Settings are in .env (see .env.example).
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cocopay
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?write DB_PASSWORD in .env}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "cocopay"], interval: 5s, retries: 10 }
+  server:
+    build: .
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://cocopay:${DB_PASSWORD}@db:5432/cocopay
+      ADMIN_KEY: ${ADMIN_KEY:?write ADMIN_KEY in .env}
+      SECRET_KEY: ${SECRET_KEY:?write SECRET_KEY in .env}
+      PUBLIC_URL: https://${DOMAIN:?write DOMAIN in .env}
+      TRUST_PROXY: "on"
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [server]
+    ports: ["80:80", "443:443"]
+    environment: { DOMAIN: "${DOMAIN}" }
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+volumes: { db: {}, caddy: {} }

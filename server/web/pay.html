@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0C0C0C">
+<title>صفحة الدفع</title>
+<style>
+  @font-face { font-family: "Thmanyah Sans"; src: url("/fonts/regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Thmanyah Sans"; src: url("/fonts/medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+  :root { color-scheme: dark; --page: #0C0C0C; --surface: #161616; --line: #333; --text: #F2F2F2; --text2: #BDBDBD; --lime: #C6F432; --red: #FB7185; }
+  * { box-sizing: border-box; font-synthesis: none; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(40rem 26rem at 85% -8%, rgb(198 244 50 / .22), transparent 65%) no-repeat, var(--page); color: var(--text); font: 400 15px/1.7 "Thmanyah Sans", sans-serif; }
+  main { max-width: 440px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: 22px; font-weight: 500; margin: 0; font-feature-settings: "ss01"; }
+  p { margin: 0; }
+  b { font-weight: 500; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .small { font-size: 13px; color: var(--text2); }
+  .mid { text-align: center; }
+  .amount { font-size: 36px; font-weight: 500; line-height: 1.3; }
+  .clock { color: var(--lime); font-size: 20px; font-weight: 500; direction: ltr; font-variant-numeric: tabular-nums; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .value { direction: ltr; text-align: right; font-weight: 500; font-size: 17px; overflow-wrap: anywhere; unicode-bidi: isolate; }
+  button, a.button { font: 500 15px/1.5 "Thmanyah Sans", sans-serif; border: 1px solid transparent; border-radius: 7px; padding: 12px 16px; background: var(--lime); color: var(--page); cursor: pointer; text-decoration: none; text-align: center; display: block; width: 100%; }
+  button:disabled { opacity: .55; cursor: default; }
+  button.copy { width: auto; flex: none; min-height: 40px; padding: 6px 14px; font-size: 13px; background: rgb(198 244 50 / .16); color: var(--lime); }
+  a.quiet { background: transparent; color: var(--text); border-color: #555; }
+  :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+  input { font: 500 28px/1.3 "Thmanyah Sans", sans-serif; letter-spacing: .5em; text-align: center; direction: ltr; width: 100%; padding: 10px 0 10px .5em; background: var(--surface); color: var(--text); border: 1px solid #555; border-radius: 7px; }
+  input::placeholder { color: #555; }
+  .error { color: var(--red); font-size: 13px; min-height: 22px; text-align: center; }
+  .mark { width: 76px; height: 76px; margin: 24px auto 4px; }
+  .foot { text-align: center; font-size: 12px; color: #8A8A8A; margin-top: 10px; }
+  .foot b { color: var(--lime); }
+</style>
+</head>
+<body>
+<main>
+  <div class="row" id="head" hidden><b id="store"></b><span class="small" id="label"></span></div>
+
+  <p class="mid small" id="wait" role="status">جارٍ التحميل...</p>
+
+  <section id="paying" hidden style="display:flex;flex-direction:column;gap:14px">
+    <div class="mid">
+      <p class="small">المبلغ المطلوب تحويله</p>
+      <p class="amount" id="amount"></p>
+      <p class="clock" id="clock" role="timer" aria-label="الوقت المتبقي"></p>
+    </div>
+    <div id="accounts" style="display:flex;flex-direction:column;gap:10px"></div>
+    <form id="form" style="display:flex;flex-direction:column;gap:8px" novalidate>
+      <label for="last4" class="mid">بعد التحويل، اكتب آخر 4 أرقام من رقم العملية</label>
+      <input id="last4" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000" aria-describedby="error tries">
+      <p class="error" id="error" role="alert"></p>
+      <button id="send">تأكيد التحويل</button>
+      <p class="small mid" id="tries"></p>
+    </form>
+    <p class="card mid" id="checking" role="status" hidden></p>
+  </section>
+
+  <section id="done" class="mid" hidden>
+    <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="#C6F432" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.7 2.7L16 9.8"/></svg>
+    <h1>تم تأكيد الدفع</h1>
+    <p class="small">وصل المبلغ إلى المتجر وتأكد طلبك.</p>
+  </section>
+
+  <section id="failed" class="mid" hidden>
+    <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="#FB7185" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v5.5l3 2"/></svg>
+    <h1>لم يتأكد الدفع</h1>
+    <p class="small" id="why"></p>
+  </section>
+
+  <section id="closed" class="mid" hidden>
+    <h1>انتهى هذا الرابط</h1>
+    <p class="small">لا ينتظر هذا الطلب تحويلًا من هنا. لا تحوّل أي مبلغ، وتواصل مع المتجر.</p>
+  </section>
+
+  <button id="retry" hidden>إعادة المحاولة</button>
+  <div class="card" id="contact" hidden>
+    <p class="mid">تواصل مع المتجر للتأكيد</p>
+    <div class="row"><a class="button quiet" id="whatsapp" target="_blank" rel="noopener">واتساب</a><a class="button quiet" id="phone">اتصال</a></div>
+  </div>
+  <a class="button" id="back" hidden>العودة إلى المتجر</a>
+  <p class="foot"><b>كوكو</b> باي</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const api = '/v1/pay/' + encodeURIComponent(location.pathname.split('/').filter(Boolean).pop());
+const money = (piasters) => (piasters / 100).toLocaleString('en-US', { minimumFractionDigits: piasters % 100 ? 2 : 0 }) + ' ج.م';
+const ERRORS = {
+  invalid: 'اكتب آخر 4 أرقام من رقم العملية.',
+  no_tries: 'انتهت المحاولات. تواصل مع المتجر للتأكيد.',
+  store_busy: 'لا يمكن التأكيد تلقائيًا الآن. تواصل مع المتجر.',
+  slow_down: 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.',
+  not_found: 'رابط الدفع غير صحيح.',
+  offline: 'تعذر الاتصال. تحقق من الإنترنت ثم حاول مرة أخرى.',
+};
+let now, ends = 0, timer, editing = false;
+
+// What the store wrote goes in as text only, never as markup.
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+async function call(path, body) {
+  let r, d;
+  try {
+    r = await fetch(api + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+    d = await r.json();
+  } catch { throw new Error('offline'); }
+  if (!r.ok) throw new Error(d.error ? d.error.code : 'offline');
+  return d;
+}
+
+function accounts(list) {
+  const groups = [['أي محفظة إلكترونية', (a) => a.type === 'wallet'], ['انستا باي أو حساب بنكي', (a) => a.type !== 'wallet']];
+  $('accounts').replaceChildren(...groups.flatMap(([title, of]) => {
+    const mine = list.filter(of);
+    if (!mine.length) return [];
+    const card = el('div', 'card');
+    card.append(el('p', 'small', title));
+    for (const a of mine) {
+      const row = el('div', 'row'), text = el('div'), copy = el('button', 'copy', 'نسخ');
+      text.append(el('div', 'value', a.value));
+      if (a.name) text.append(el('div', 'small', a.name));
+      copy.type = 'button';
+      copy.setAttribute('aria-label', 'نسخ ' + a.value);
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(a.value); copy.textContent = 'تم النسخ'; } catch { copy.textContent = 'انسخه يدويًا'; }
+        setTimeout(() => { copy.textContent = 'نسخ'; }, 2000);
+      };
+      row.append(text, copy);
+      card.append(row);
+    }
+    return [card];
+  }));
+}
+
+function show(d) {
+  const before = now;
+  now = d;
+  ends = Date.now() + d.seconds_left * 1000;
+  const is = (...s) => s.includes(d.status);
+  document.title = 'الدفع | ' + d.store;
+  $('store').textContent = d.store;
+  $('label').textContent = d.label;
+  $('amount').textContent = money(d.amount);
+  $('wait').hidden = true;
+  $('head').hidden = false;
+  $('paying').hidden = !is('pending');
+  $('done').hidden = !is('paid');
+  $('failed').hidden = !is('failed');
+  $('closed').hidden = !is('cancelled', 'expired');
+  $('retry').hidden = !is('failed') || d.tries_left < 1;
+  $('back').hidden = !is('paid') || !d.return_url;
+  if (d.return_url) $('back').href = d.return_url;
+  const c = d.contact || {};
+  $('contact').hidden = is('pending', 'paid') || !(c.phone || c.whatsapp);
+  $('whatsapp').hidden = !c.whatsapp;
+  $('phone').hidden = !c.phone;
+  if (c.whatsapp) $('whatsapp').href = 'https://wa.me/' + c.whatsapp.replace('+', '') + '?text=' + encodeURIComponent('أريد تأكيد الدفع: ' + d.label + '، المبلغ ' + money(d.amount) + (d.last_claim ? '، آخر 4 أرقام ' + d.last_claim : ''));
+  if (c.phone) $('phone').href = 'tel:' + c.phone;
+  $('why').textContent = d.last_claim
+    ? 'إذا كنت قد حوّلت المبلغ فلا تحوّله مرة أخرى.' + (d.tries_left ? ' أعد المحاولة بالأرقام نفسها، أو صححها.' : ' ستتحدث هذه الصفحة وحدها إذا وصل التحويل.')
+    : 'انتهى الوقت قبل كتابة أرقام العملية. إذا كنت قد حوّلت المبلغ فلا تحوّله مرة أخرى، واكتب الأرقام بعد إعادة المحاولة.';
+  if (!before || JSON.stringify(before.accounts) !== JSON.stringify(d.accounts)) accounts(d.accounts);
+  const waiting = is('pending') && d.last_claim && !editing;
+  $('checking').hidden = !waiting;
+  $('form').hidden = waiting;
+  $('tries').textContent = 'المحاولات المتبقية: ' + d.tries_left;
+  if (waiting) {
+    $('checking').replaceChildren('ننتظر وصول التحويل المنتهي بالأرقام ', el('b', '', d.last_claim), '. اترك الصفحة مفتوحة.');
+    if (d.tries_left > 0) {
+      const edit = el('button', 'copy', 'تصحيح الأرقام');
+      edit.style.cssText = 'display:block;margin:10px auto 0';
+      edit.onclick = () => { editing = true; show(now); $('last4').focus(); };
+      $('checking').append(edit);
+    }
+  }
+  count();
+}
+
+function count() {
+  if (!now || now.status !== 'pending') return;
+  const s = Math.max(0, Math.round((ends - Date.now()) / 1000));
+  $('clock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+async function look() {
+  clearTimeout(timer);
+  try {
+    let d = await call('');
+    if (d.status === 'pending' && !d.opened) d = await call('/open', {});
+    show(d);
+  } catch (e) {
+    if (!now) $('wait').textContent = ERRORS[e.message] || ERRORS.offline;
+    if (e.message === 'not_found') return;
+  }
+  // A late message still confirms a failed payment, so the page keeps asking, slower.
+  if (!document.hidden && !(now && ['paid', 'cancelled', 'expired'].includes(now.status))) timer = setTimeout(look, now && now.status === 'pending' ? 3000 : 15000);
+}
+
+$('last4').oninput = () => {
+  const arabic = '٠١٢٣٤٥٦٧٨٩';
+  $('last4').value = $('last4').value.replace(/[٠-٩]/g, (c) => arabic.indexOf(c)).replace(/\D/g, '');
+  $('error').textContent = '';
+};
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  const last4 = $('last4').value;
+  if (last4.length !== 4) { $('error').textContent = ERRORS.invalid; $('last4').focus(); return; }
+  $('send').disabled = true;
+  try {
+    const d = await call('/claim', { last4 });
+    editing = false;
+    show(d);
+  } catch (err) {
+    if (err.message === 'time_over' || err.message === 'closed') { editing = false; await look(); }
+    else $('error').textContent = ERRORS[err.message] || ERRORS.offline;
+  }
+  $('send').disabled = false;
+};
+$('retry').onclick = async () => {
+  $('retry').disabled = true;
+  try { editing = true; $('last4').value = now.last_claim; show(await call('/retry', {})); look(); } catch { await look(); }
+  $('retry').disabled = false;
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+setInterval(count, 1000);
+look();
+</script>
+</body>
+</html>

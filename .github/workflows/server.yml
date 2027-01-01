@@ -1,0 +1,53 @@
+name: Server
+on:
+  pull_request:
+    paths: ["server/**", ".github/workflows/server.yml"]
+  push:
+    branches: [main]
+    paths: ["server/**", ".github/workflows/server.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: server } }
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: server/go.mod, cache-dependency-path: server/go.sum }
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+      - name: Under load
+        env: { LOAD: "on" }
+        run: go test -run TestLoad -v . | grep -vE "^(=== |PASS)"; test ${PIPESTATUS[0]} -eq 0
+      - name: The payment page in a browser
+        env:
+          DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+          ADMIN_KEY: ci-only-admin-key-ci-only-admin-key
+          SECRET_KEY: ci-only-secret-key-ci-only-secret-key
+          PUBLIC_URL: http://localhost:8080
+        run: |
+          go build -o /tmp/coco-pay . && (/tmp/coco-pay &)
+          cd test && npm install --no-save --no-package-lock playwright@1
+          curl -sf --retry 20 --retry-connrefused --retry-delay 1 localhost:8080/healthz
+          node page.mjs
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: cd server && cp .env.example .env && sed -i 's/=$/=0123456789abcdef0123456789abcdef/; s/^DOMAIN=.*/DOMAIN=localhost/' .env && docker compose up -d --build
+      - run: curl -skf --retry 20 --retry-all-errors --retry-delay 2 https://localhost/healthz || (cd server && docker compose logs && exit 1)
