@@ -1,0 +1,6 @@
+# secrets and local files
+.env
+*.jks
+*.keystore
+key.properties
+.access/
