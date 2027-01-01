@@ -28,7 +28,7 @@ void runBackgroundReader() {
     if (call.method == 'drain') await reader.run();
   });
   reader.run();
-  // Every message, and the internet coming back, wake the reader at once; this is only the check-in
+  // Every message, a change of the setup, and the internet coming back wake the reader at once; this is only the check-in
   // that tells the server the phone still reads (owner, 2026-12-04: 15 minutes keeps battery low).
   Timer.periodic(const Duration(minutes: 15), (_) => reader.run());
 }
@@ -99,7 +99,9 @@ class Reader {
     final stopped = await send(log);
     await log.save();
     _retry?.cancel();
-    if (stopped != null && stopped.code != 'unauthorized' && log.receipts.any((r) => r.state == ReceiptState.waiting)) {
+    // A transfer is tried until it is taken. The phone's report alone is tried 3 times, then waits for
+    // the next wake: nobody is paying, and the battery is not spent on it.
+    if (stopped != null && stopped.code != 'unauthorized' && (_tries < 3 || log.receipts.any((r) => r.state == ReceiptState.waiting))) {
       _retry = Timer(retryAfter * (1 << _tries), run);
       if (_tries < 3) _tries++;
     } else {

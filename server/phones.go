@@ -154,7 +154,7 @@ func (s *server) removePhone(ctx context.Context, d phone) error {
 	})
 }
 
-// putHealth is the phone's report, every 15 minutes: it also keeps the phone from being silent.
+// putHealth is the phone's report, at every change of its setup and every 15 minutes: it also keeps the phone from being silent.
 func (s *server) putHealth(w http.ResponseWriter, r *http.Request, d phone) {
 	var in struct {
 		AppVersion string `json:"app_version"`

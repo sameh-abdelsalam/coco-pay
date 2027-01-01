@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import '../language.dart';
 
 /// This app's version, sent with the phone's report (keep it equal to pubspec.yaml).
-const appVersion = '0.2.0';
+const appVersion = '0.2.1';
 
 /// A server must be https: the phone's key and the transfers go to it. The only exception is a
 /// local server in a debug build (the emulator, this computer).

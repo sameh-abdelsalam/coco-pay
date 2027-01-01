@@ -3,7 +3,7 @@
 // The screen is read and touched from outside, as a person would. CI starts the emulator and the server.
 import assert from 'node:assert/strict';
 
-import { app, closeApp, open, restartPhone, screen, sh, sleep, sleepPhone, sms, step, tap, until, wakePhone, wallet } from './emulator.mjs';
+import { app, closeApp, open, restartPhone, screen, sees, sh, sleep, sleepPhone, sms, step, tap, until, wakePhone, wallet } from './emulator.mjs';
 
 const base = 'http://127.0.0.1:8080';
 async function api(method, path, key, body) {
@@ -46,18 +46,31 @@ step('trial: a sample message confirmed a sample order');
 sh(`cmd locale set-app-locales ${app} --locales ar-EG`); // the app alone, in Arabic
 
 sms(wallet, 'رصيد محفظتك 500 جنيه'); // so the wallet is in the phone's messages
-for (const p of ['READ_SMS', 'RECEIVE_SMS', 'POST_NOTIFICATIONS']) sh(`pm grant ${app} android.permission.${p}`);
+sh(`pm grant ${app} android.permission.POST_NOTIFICATIONS`);
 
 const { code } = await api('POST', '/v1/pair-codes', store.key);
 sh(`am start -a android.intent.action.VIEW -d 'cocopay://pair?server=http://10.0.2.2:8080&code=${code}'`);
 await until('the store name in the question', 90, () => screen().some((n) => n.text.includes('متجر الهاتف')));
 await tap('ربط الهاتف');
-await tap('متابعة'); // the permissions, all given
+// As a merchant does it: the phone is linked first, and only then may it read messages. What the store
+// sees must follow at once, not at the 15 minute check-in.
+const phone = async () => (await api('GET', '/v1/devices', store.key)).data[0];
+const reports = (what, sms, senders) => until(`the store to hear: ${what}`, 30, async () => {
+  const h = (await phone())?.health;
+  return h?.sms === sms && h?.senders === senders;
+});
+await reports('linked, nothing allowed yet', false, 0);
+await tap('متابعة');
 await tap('جهات الرسائل المعتمدة');
+await tap('موافق'); // our own words, then the phone's question
+await sees(/view SMS messages/);
+await tap(/^allow$/i);
+await sees('من يرسل رسائل الاستلام؟');
+await reports('messages allowed', true, 0);
 await tap(wallet);
 await tap('حفظ (1)');
 await until('the app says it reads', 30, () => screen().some((n) => n.text.includes('القراءة تعمل')));
-const phone = async () => (await api('GET', '/v1/devices', store.key)).data[0];
+await reports('the sender chosen', true, 1);
 step(`linked: ${JSON.stringify(await phone())}`);
 
 // The app closed: the home screen, and its page swept away from the recent apps.
@@ -103,6 +116,24 @@ const many = [];
 for (let i = 0; i < 10; i++) many.push(await payment(`many-${i}`, 10000 + i * 100));
 for (const p of many) sms(wallet, p.sms);
 for (const [i, p] of many.entries()) await paid(p, `together ${i + 1}`, 120);
+
+// The permission taken back, then given again, in the phone's settings with the app behind.
+const pages = () => until('the pages', 90, () => {
+  const words = screen().map((n) => n.text);
+  if (words.some((t) => t.includes('تخطّي'))) return tap('تخطّي').then(() => false);
+  return words.some((t) => t.includes('جهات الرسائل المعتمدة'));
+});
+sh(`pm revoke ${app} android.permission.READ_SMS`);
+await sleep(3000);
+open();
+await reports('messages closed in the settings', false, 1);
+await pages();
+sh('input keyevent KEYCODE_HOME');
+sh(`pm grant ${app} android.permission.READ_SMS`);
+await sleep(2000);
+open();
+await reports('messages allowed in the settings', true, 1);
+step('settings: closing and allowing the messages reach the store at once');
 
 // Removed by the store: the app stops and asks to be linked again.
 await api('DELETE', `/v1/devices/${(await phone()).id}`, store.key);

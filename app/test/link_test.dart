@@ -50,6 +50,31 @@ void main() {
     expect(phone.map((c) => c.method), containsAllInOrder(['startService', 'stopService', 'startService']));
   });
 
+  test('the store is told at once of a permission given and of the senders chosen', () async {
+    SharedPreferences.setMockInitialValues({});
+    final phone = mockPhone({'coco_link': saved});
+    var allowed = 0;
+    mockChannel('flutter.baseflow.com/permissions/methods', (_) async => allowed);
+    int told() => phone.where((c) => c.method == 'kick').length;
+    final session = Session(client: (s, k) => FakeApi(server(), server: s, key: k));
+    await session.setup.chooseSenders(['VF-Cash']);
+    await session.perms.refresh();
+    expect(told(), 0, reason: 'no store yet');
+    await session.restore();
+    await pumpEventQueue();
+    allowed = 1; // given in the phone's settings, then back to the app
+    var before = told();
+    await session.check();
+    await pumpEventQueue();
+    expect(session.perms.allGranted, isTrue);
+    expect(told(), greaterThan(before));
+    before = told();
+    await session.setup.chooseSenders(['VF-Cash', 'InstaPay']);
+    expect(told(), greaterThan(before));
+    // The choice is on the phone before the reader is woken to report it.
+    expect(phone.lastIndexWhere((c) => c.method == 'setSenders'), lessThan(phone.lastIndexWhere((c) => c.method == 'kick')));
+  });
+
   test('a refused code keeps the store that is linked', () async {
     SharedPreferences.setMockInitialValues({'coco_senders': ['VF-Cash']});
     mockPhone({'coco_link': saved});

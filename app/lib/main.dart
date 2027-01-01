@@ -135,7 +135,7 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin {
   int _tab = 0;
   bool _searching = false;
   // Tabs stay alive (no reload, no spinner on return) and the chosen one fades in once, quickly
@@ -145,7 +145,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     final s = widget.session;
     s.perms.refresh();
     // Right after linking the permissions page opens once (owner, 2026-11-26).
@@ -159,14 +158,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _fade.dispose();
     super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) widget.session.perms.refresh();
   }
 
   static List<NavItem> get _items => [

@@ -121,6 +121,21 @@ void main() {
     expect(tries, 2);
   });
 
+  test("the phone's report is sent again soon when it fails, but not for ever", () async {
+    SharedPreferences.setMockInitialValues({'coco_senders': ['VF-Cash']});
+    mockChannel('coco/bg', (_) async => null);
+    mockChannel('flutter.baseflow.com/permissions/methods', (_) async => 1);
+    for (final (fails, sent) in [(1, 2), (100, 4)]) {
+      var tries = 0;
+      final api = FakeApi({'PUT /v1/device/health': (_) => ++tries <= fails ? ApiError('network') : {'saved': true}});
+      await Reader(client: () async => api, retryAfter: Duration.zero).run();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(tries, sent);
+      expect(api.calls.last.$2, containsPair('sms', true));
+      expect(api.calls.last.$2, containsPair('senders', 1));
+    }
+  });
+
   test('one damaged saved entry does not stop the log loading', () async {
     SharedPreferences.setMockInitialValues({
       'coco_transfers': '[{"id":"a","sender":"VF-Cash","amount":45000,"last4":["8901"],"receivedAt":"2026-12-12T10:00:00Z","state":"waiting"},{"sender":1},"junk"]',

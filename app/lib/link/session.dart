@@ -70,7 +70,10 @@ class Link {
 /// The phone's link to a store, kept in the phone's secure storage. While it is linked, the
 /// always-on service (CocoService.kt) runs with its permanent notification.
 class Session extends ChangeNotifier {
-  Session({ApiClient Function(String server, String? key)? client}) : _client = client ?? clientFor;
+  Session({ApiClient Function(String server, String? key)? client}) : _client = client ?? clientFor {
+    setup.addListener(_report);
+    perms.addListener(_report);
+  }
   final ApiClient Function(String server, String? key) _client;
   static const _ch = MethodChannel('coco/device');
 
@@ -98,10 +101,18 @@ class Session extends ChangeNotifier {
     }
   }
 
-  /// Asks the server whether the store still knows this phone.
+  /// Wakes the reader to tell the store how this phone is now. Every look at the permissions and every
+  /// choice of senders ends here: the store must not wait for the 15 minute check-in to hear of it.
+  void _report() {
+    if (link != null) _ch.invokeMethod<void>('kick').catchError((_) {});
+  }
+
+  /// The app opened or came back to the front: the permissions are looked at again (they may have been
+  /// changed in the phone's settings), and the server is asked whether the store still knows this phone.
   Future<void> check() async {
     final l = link;
     if (l == null) return;
+    unawaited(perms.refresh());
     try {
       await _client(l.server, l.key).get('/v1/device/transfers');
     } on ApiError catch (e) {
