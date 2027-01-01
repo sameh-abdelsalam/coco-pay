@@ -81,6 +81,16 @@ void main() {
     kind(MessageKind.review, 'حوالة جديدة 500 جنيه. رقم العملية 998877665544');
   });
 
+  test('wordings that once got lost', () {
+    transfer('تم تحويل مبلغ 500.00 جنيه إلى حسابك. رقم المرجع 998877665544', 50000, ['5544']);
+    transfer('تم تحويل 500.00 جنيه لك. رقم المرجع 998877665544', 50000, ['5544']);
+    transfer('Incoming transaction: 1500 EGP received. Ref 998877665544', 150000, ['5544']);
+    transfer('Received. Ref 998877665544 EGP 500', 50000, ['5544']);
+    transfer('تم استلام 500 جنيه. رقم العملية 998877665544. الرصيد الحالي 1900 جنيه', 50000, ['5544']);
+    transfer('Received 500EGP.Ref:998877665544', 50000, ['5544']);
+    kind(MessageKind.review, 'تم استلام 500 من احمد. رقم العملية 998877665544');
+  });
+
   test('only 4 digits of each number are given for sending', () {
     final r = readMessage('تم استلام مبلغ 500 جنيه. رقم العملية 998877665544، رقم مرجعي 112233445566');
     expect(r.last4, ['5544', '5566']);

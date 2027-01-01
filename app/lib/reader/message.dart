@@ -39,6 +39,8 @@ String _plain(String text) => latinDigits(text)
     .toLowerCase()
     .replaceAll(RegExp('[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640\u064b-\u065f]'), '')
     .replaceAll(RegExp(r'(https?://|www\.)\S+|\b[a-z][\w-]*\.[a-z]{2,}/\S*'), ' ')
+    // "500EGP.Ref:99" is three words, whatever spaces were left out.
+    .replaceAllMapped(RegExp(r'(\d(?:egp|le)?)[.,:;/\-](?=[a-z])'), (m) => '${m[1]} . ')
     .replaceAll(RegExp(r'\s+'), ' ')
     .replaceAll(RegExp('[أإآ]'), 'ا')
     .replaceAll('ى', 'ي')
@@ -47,7 +49,7 @@ String _plain(String text) => latinDigits(text)
 
 final _in = RegExp(
     r'استلام|استلمت|استقبال|استقبلت|اضافه|اضيف|ايداع|وصلك|وصل اليك|حول لك|حولك|وارد'
-    r'|تحويل[^.]{0,40}?(الي|علي|ل) ?(حسابك|محفظتك|رصيدك)'
+    r'|تحويل(?:[^.]|\.\d){0,60}?((الي|علي|ل) ?(حسابك|محفظتك|رصيدك)| (اليك|اليكم|لك|لكم)(?![ء-ي]))'
     r'|\b(received|credited|deposited|deposit|incoming)\b|\bsent you\b|transferred to your');
 final _out = RegExp(
     r'تم خصم|تم سحب|تم دفع|تم ارسال|تم سداد|تم شراء|عمليه (شراء|سحب|دفع)|طلب سحب|قمت ب|من (حسابك|محفظتك|رصيدك)'
@@ -62,6 +64,7 @@ final _doubt = RegExp(
 /// A run holding a digit: "1,250.50", "egp450", "ft2600123", "04/12/2026", "***1234".
 final _run = RegExp(r'[a-z0-9*]*\d[a-z0-9*,./:\-]*');
 final _dateOrTime = RegExp(r'^\d{1,4}[/\-.]\d{1,2}[/\-.]\d{1,4}|^\d{1,2}[/\-]\d{1,2}$|\d:\d');
+final _plainNumber = RegExp(r'^[\d,.]+$');
 final _masked = RegExp(r'\*|x{2,}\d');
 
 final _currencyAfter = RegExp(r'^ ?(جنيها?|ج\.? ?م(?![ء-ي])|ج(?![ء-ي])|egp|l\.?e\b|pounds?)');
@@ -71,7 +74,7 @@ final _numberBefore = RegExp(
     r'(رقم (ال)?(عمليه|معامله|تحويل|حركه|مرجع|مرجعي)|مرجعي|المرجع|كود العمليه|\b(reference|ref|transaction|txn|trx|trn))'
     r'( ?(للعمليه|للمعامله|للتحويل|هو|هي|is|no|number|id|رقم))*[ :#.\-]*$');
 final _accountBefore = RegExp(r'(حساب|بطاق|كارت|محفظ|المنتهي|ينتهي|\b(card|account|a/c|acct|wallet|ending))[^\d.]{0,16}$');
-final _balance = RegExp(r'(?<!(الي|في|علي) )(?<!ل)رصيد|المتاح|(?<!to your )\b(balance|bal|available)\b');
+final _balance = RegExp(r'الرصيد|(?<!(الي|في|علي) )(?<!ل)رصيد|المتاح|(?<!to your )\b(balance|bal|available)\b');
 final _fee = RegExp(r'رسوم|عموله|مصاريف|\b(fees?|charges?|commission)\b');
 final _amountWord = RegExp(r'مبلغ|قيمه|استلام|اضافه|ايداع|\b(amount|received|credited)\b');
 
@@ -90,7 +93,10 @@ ReadMessage readMessage(String body) {
     final end = m.start + run.length;
     if (_masked.hasMatch(run)) continue;
     final before = t.substring(from, m.start);
-    final isNumber = _numberBefore.hasMatch(before) && run.replaceAll(RegExp(r'\D'), '').length >= 4;
+    final after = _currencyAfter.firstMatch(t.substring(end));
+    // "transaction: 1500 EGP" is an amount; in "ref 12345 EGP 500" the currency belongs to the 500.
+    final priced = after != null && _plainNumber.hasMatch(run) && !RegExp(r'^ ?\d').hasMatch(t.substring(end + after.end));
+    final isNumber = !priced && _numberBefore.hasMatch(before) && run.replaceAll(RegExp(r'\D'), '').length >= 4;
     if (isNumber && !_dateOrTime.hasMatch(run)) {
       labelled.add(run);
       from = end;
@@ -99,20 +105,19 @@ ReadMessage readMessage(String body) {
     if (_dateOrTime.hasMatch(run)) continue;
 
     final bareRun = run.replaceFirst(RegExp(r'^(egp|le)|(egp|le)$'), '');
-    final after = _currencyAfter.firstMatch(t.substring(end));
     final money = after != null || bareRun != run || _currencyBefore.hasMatch(before) || _amountBefore.hasMatch(before);
     // The nearest word says what the number is: "مبلغ 500 ... رصيدك 1,450".
     final balance = _lastOf(_balance, before), fee = _lastOf(_fee, before), amount = _lastOf(_amountWord, before);
     final notPaid = (balance > fee ? balance : fee) > amount;
     if (money) {
       if (!notPaid) {
-        final p = m.start > 0 && t[m.start - 1] == '-' ? null : (RegExp(r'^[\d,.]+$').hasMatch(bareRun) ? piastersOf(bareRun) : null);
+        final p = m.start > 0 && t[m.start - 1] == '-' ? null : (_plainNumber.hasMatch(bareRun) ? piastersOf(bareRun) : null);
         p == null ? unreadable = true : amounts.add(p);
       }
       from = end + (after?.end ?? 0);
       continue;
     }
-    if (notPaid || phoneOf(run) != null || _accountBefore.hasMatch(before)) continue;
+    if (notPaid || phoneOf(run.replaceFirst(RegExp('^00'), '')) != null || _accountBefore.hasMatch(before)) continue;
     if (run.replaceAll(RegExp(r'\D'), '').length >= 6) {
       bare.add(run);
       from = end;
@@ -121,12 +126,12 @@ ReadMessage readMessage(String body) {
 
   // A number named as the transaction number wins over any other long number in the message.
   final numbers = (labelled.isNotEmpty ? labelled : bare).toList();
-  final money = amounts.isNotEmpty || unreadable;
-  ReadMessage as(MessageKind k) => ReadMessage(k, amounts: k == MessageKind.other ? const [] : amounts.toList(), numbers: k == MessageKind.other ? const [] : numbers);
+  ReadMessage result(MessageKind k) => ReadMessage(k, amounts: k == MessageKind.other ? const [] : amounts.toList(), numbers: k == MessageKind.other ? const [] : numbers);
 
   final incoming = _in.hasMatch(t), outgoing = _out.hasMatch(t), doubt = _doubt.hasMatch(t);
-  if (!money) return as(MessageKind.other);
-  if (!incoming) return as(outgoing || doubt || numbers.isEmpty || t.contains('تم تحويل') ? MessageKind.other : MessageKind.review);
+  // Money in whose amount was not found is still shown to the merchant, never lost.
+  if (amounts.isEmpty && !unreadable) return result(incoming && !outgoing && numbers.isNotEmpty ? MessageKind.review : MessageKind.other);
+  if (!incoming) return result(outgoing || doubt || numbers.isEmpty || t.contains('تم تحويل') ? MessageKind.other : MessageKind.review);
   final clear = !outgoing && !doubt && !unreadable && amounts.length == 1 && numbers.isNotEmpty && numbers.length <= 2;
-  return as(clear ? MessageKind.transfer : MessageKind.review);
+  return result(clear ? MessageKind.transfer : MessageKind.review);
 }
