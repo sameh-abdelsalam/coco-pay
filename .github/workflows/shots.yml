@@ -1,20 +1,15 @@
-# The app's screens as pictures, for its Google Play page (app/test/store_shots.dart).
-name: Store pictures
+name: Quick check
 on:
   push:
     branches: ["trial/store-shots"]
-permissions:
-  contents: read
+permissions: { contents: read }
 jobs:
-  shots:
+  quick:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 6
     defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "3.29.3", cache: true }
-      - run: flutter pub get
-      - run: flutter test test/store_shots.dart
-      - uses: actions/upload-artifact@v4
-        with: { name: store-shots, path: app/build/shots }
+      - run: flutter pub get && flutter test test/setup_test.dart
