@@ -43,8 +43,13 @@ const has = (n, text) => (text instanceof RegExp ? text.test(n.text) : n.text.in
 export const sees = (text, seconds = 60) => until(`«${text}» on the screen`, seconds, () => screen().find((n) => has(n, text)));
 
 export async function tap(text) {
-  const n = await until(`«${text}» on the screen`, 60, () => screen().filter((n) => has(n, text)).at(-1));
-  await sleep(700); // its entrance ends
+  // Touched only once it stands still: a sheet still rising had its button under the phone's Home button.
+  let last;
+  const n = await until(`«${text}» standing still on the screen`, 60, () => {
+    const [before, now] = [last, screen().filter((n) => has(n, text)).at(-1)];
+    last = now;
+    return now && before && now.x === before.x && now.y === before.y && now;
+  });
   sh(`input tap ${n.x} ${n.y}`);
 }
 /** Swept away from the recent apps, as a person closes it. */

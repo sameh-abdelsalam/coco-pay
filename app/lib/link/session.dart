@@ -48,6 +48,9 @@ class Link {
 
   String get host => Uri.parse(server).host;
 
+  /// The trial's store is named in the language the phone has now, not the one it started in.
+  String get storeName => server == demoServer ? tr('متجر تجريبي', 'Sample store') : store;
+
   Map<String, String> toJson() => {'server': server, 'key': key, 'store': store};
   factory Link.fromJson(Map m) => Link(server: '${m['server']}', key: '${m['key']}', store: '${m['store']}');
 
@@ -132,7 +135,7 @@ class Session extends ChangeNotifier {
   /// The trial of demo.dart: the app linked to its own sample store.
   bool get demo => link?.server == demoServer;
   Future<void> startDemo() async {
-    await _open(Link(server: demoServer, key: 'trial', store: tr('متجر تجريبي', 'Sample store')));
+    await _open(Link(server: demoServer, key: 'trial', store: ''));
     notifyListeners();
   }
 

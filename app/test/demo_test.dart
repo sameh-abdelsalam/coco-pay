@@ -38,6 +38,10 @@ void main() {
     await tester.tap(find.text('Try the app without linking'));
     await tester.pumpAndSettle();
     expect(session.demo, isTrue);
+    expect(session.link!.storeName, 'Sample store');
+    forcedArabic = true;
+    expect(session.link!.storeName, 'متجر تجريبي'); // the name follows the phone's language
+    forcedArabic = false;
     await tester.tap(find.text('Try a sample message'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Read the message'));

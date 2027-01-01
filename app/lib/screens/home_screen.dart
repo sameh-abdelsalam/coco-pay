@@ -32,7 +32,7 @@ class HomeScreen extends StatelessWidget {
         CocoCard(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Column(children: [
-            ListRow(icon: LucideIcons.store, title: tr('المتجر المرتبط', 'Linked store'), value: session.demo ? link.store : '${link.store}\n${link.host}', tag: tr('مربوط', 'Linked')),
+            ListRow(icon: LucideIcons.store, title: tr('المتجر المرتبط', 'Linked store'), value: session.demo ? link.storeName : '${link.store}\n${link.host}', tag: tr('مربوط', 'Linked')),
             ListRow(
               icon: LucideIcons.inbox,
               title: tr('جهات الرسائل المعتمدة', 'Trusted senders'),

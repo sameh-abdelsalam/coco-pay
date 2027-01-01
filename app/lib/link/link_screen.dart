@@ -95,7 +95,7 @@ Future<void> confirmLink(BuildContext context, Session session, PairCode code) a
       icon: LucideIcons.link,
       title: tr('ربط هذا الهاتف بمتجر «$store»؟', 'Link this phone to “$store”?'),
       message: tr('يرسل الهاتف مبلغ كل تحويل وآخر أرقام عمليته إلى ${Uri.parse(code.server).host}.', 'The phone sends the amount and last digits of each transfer to ${Uri.parse(code.server).host}.') +
-          '${now == null ? '' : tr('\nيُفك ربطه بمتجر «${now.store}»، وتُحذف تحويلاته من هذا الهاتف.', '\nIt is unlinked from “${now.store}”, and its transfers are removed from this phone.')}',
+          '${now == null ? '' : tr('\nيُفك ربطه بمتجر «${now.storeName}»، وتُحذف تحويلاته من هذا الهاتف.', '\nIt is unlinked from “${now.storeName}”, and its transfers are removed from this phone.')}',
       action: tr('ربط الهاتف', 'Link the phone'),
       secondary: tr('إلغاء', 'Cancel'),
     ),
