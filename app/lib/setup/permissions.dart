@@ -4,18 +4,22 @@ import 'package:flutter/widgets.dart' show IconData;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../language.dart';
+
 /// The permissions reading needs, with their state. Checked again whenever the app comes back to
 /// the front (the merchant may have changed them in the phone's settings).
 enum PermId {
-  sms(Permission.sms, LucideIcons.messageSquare, 'الرسائل', 'لقراءة رسائل الاستلام من الجهات التي تختارها فقط.'),
-  notifications(Permission.notification, LucideIcons.bell, 'الإشعارات', 'إشعار ثابت يوضح أن القراءة تعمل، أو أن الاتصال انقطع.'),
-  battery(Permission.ignoreBatteryOptimizations, LucideIcons.batteryCharging, 'العمل في الخلفية', 'حتى لا يوقف الهاتف التطبيق لتوفير البطارية.');
+  sms(Permission.sms, LucideIcons.messageSquare),
+  notifications(Permission.notification, LucideIcons.bell);
 
-  const PermId(this.permission, this.icon, this.title, this.why);
+  const PermId(this.permission, this.icon);
   final Permission permission;
   final IconData icon;
-  final String title;
-  final String why;
+
+  String get title => this == sms ? tr('الرسائل', 'Messages (SMS)') : tr('الإشعارات', 'Notifications');
+  String get why => this == sms
+      ? tr('لقراءة رسائل الاستلام من الجهات التي تختارها فقط.', 'To read receipts from the senders you choose only.')
+      : tr('إشعار ثابت يوضح أن القراءة تعمل، أو أن الاتصال انقطع.', 'A fixed notification that says reading is on, or that the internet is off.');
 }
 
 class PermissionsState extends ChangeNotifier {

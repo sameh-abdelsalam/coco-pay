@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../demo.dart';
+import '../language.dart';
 import '../api/api_client.dart';
 import '../reader/receipts.dart';
 import '../setup/permissions.dart';
@@ -65,7 +67,7 @@ class Link {
 /// The phone's link to a store, kept in the phone's secure storage. While it is linked, the
 /// always-on service (CocoService.kt) runs with its permanent notification.
 class Session extends ChangeNotifier {
-  Session({ApiClient Function(String server, String? key)? client}) : _client = client ?? ((server, key) => ApiClient(server, key: key));
+  Session({ApiClient Function(String server, String? key)? client}) : _client = client ?? clientFor;
   final ApiClient Function(String server, String? key) _client;
   static const _ch = MethodChannel('coco/device');
 
@@ -118,16 +120,27 @@ class Session extends ChangeNotifier {
     } on MissingPluginException {
       // not Android
     }
-    final res = await _client(c.server, null).post('/v1/device/pair', {'code': c.code, 'name': name.trim().isEmpty ? 'هاتف' : name.trim()});
+    final res = await _client(c.server, null).post('/v1/device/pair', {'code': c.code, 'name': name.trim().isEmpty ? tr('هاتف', 'Phone') : name.trim()});
     final next = Link(server: c.server, key: '${res['key']}', store: '${res['store']}');
     final old = link;
     if (old != null) _client(old.server, old.key).delete('/v1/device').ignore();
+    await _open(next);
+    justLinked = true;
+    notifyListeners();
+  }
+
+  /// The trial of demo.dart: the app linked to its own sample store.
+  bool get demo => link?.server == demoServer;
+  Future<void> startDemo() async {
+    await _open(Link(server: demoServer, key: 'trial', store: tr('متجر تجريبي', 'Sample store')));
+    notifyListeners();
+  }
+
+  Future<void> _open(Link next) async {
     await _clear();
     await _storage.write(key: _linkKey, value: jsonEncode(next.toJson()));
     link = next;
-    justLinked = true;
     _startService();
-    notifyListeners();
   }
 
   /// Leaves at once; the server is told in the background. Without internet the store sees the

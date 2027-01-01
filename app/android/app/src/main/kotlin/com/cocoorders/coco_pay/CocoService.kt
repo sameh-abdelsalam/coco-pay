@@ -38,8 +38,8 @@ class CocoService : Service() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "تشغيل كوكو باي", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "إشعار ثابت يوضح أن التطبيق يعمل وحالة الاتصال"
+            NotificationChannel(CHANNEL, getString(R.string.channel), NotificationManager.IMPORTANCE_LOW).apply {
+                description = getString(R.string.channel_why)
                 setShowBadge(false)
             },
         )
@@ -126,10 +126,10 @@ class CocoService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_status)
-            .setContentTitle(if (online) "كوكو باي يعمل" else "كوكو باي: لا يوجد اتصال بالإنترنت")
+            .setContentTitle(getString(if (online) R.string.running else R.string.offline))
             .setContentText(
-                if (online) line.ifEmpty { "يتابع رسائل الاستلام ويؤكد التحويلات تلقائيًا." }
-                else "تُحفظ رسائل التحويلات على الهاتف وتُرسل عند عودة الاتصال.",
+                if (online) line.ifEmpty { getString(R.string.running_line) }
+                else getString(R.string.offline_line),
             )
             .setColor(0xFFC6F432.toInt())
             .setOngoing(true)

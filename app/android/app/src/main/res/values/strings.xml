@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CoCo Pay</string>
+    <string name="channel">CoCo Pay running</string>
+    <string name="channel_why">A fixed notification that says the app is running and whether it is online</string>
+    <string name="running">CoCo Pay is running</string>
+    <string name="offline">CoCo Pay: no internet</string>
+    <string name="running_line">Reading receipts and confirming transfers automatically.</string>
+    <string name="offline_line">Transfers are kept on the phone and sent when the internet is back.</string>
+</resources>

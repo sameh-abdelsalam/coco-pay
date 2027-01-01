@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart' show openAppSettings;
 
+import '../language.dart';
 import '../theme/coco_theme.dart';
 import '../widgets/app_header.dart';
 import '../widgets/appear.dart';
@@ -21,15 +22,15 @@ Future<void> openPermissionsScreen(BuildContext context, PermissionsState perms)
 Future<bool> agreeToReadMessages(BuildContext context) async =>
     await showCocoSheet<bool>(
       context,
-      const CocoSheet(
+      CocoSheet(
         tone: SheetTone.info,
         icon: LucideIcons.messageSquare,
-        title: 'قراءة رسائل الاستلام',
-        message: 'يقرأ كوكو باي رسائل SMS الواردة من المحافظ والبنوك التي تختارها، ليؤكد طلبات متجرك تلقائيًا، حتى عندما يكون التطبيق مغلقًا أو غير مستخدم.\n\n'
-            'يرسل إلى متجرك المرتبط فقط: المبلغ، وآخر 4 أرقام من رقم العملية، واسم المرسل، ووقت الرسالة. لا يخرج نص الرسالة من هاتفك.\n\n'
-            'يعرض لك أسماء المرسلين في هاتفك لتختار منهم، ولا يحفظ رسائل غير المختارين ولا يرسلها.',
-        action: 'موافق',
-        secondary: 'لا أوافق',
+        title: tr('قراءة رسائل الاستلام', 'Reading receipt messages'),
+        message: tr('يقرأ كوكو باي رسائل SMS الواردة من المحافظ والبنوك التي تختارها، ليؤكد طلبات متجرك تلقائيًا، حتى عندما يكون التطبيق مغلقًا أو غير مستخدم.\n\n', "CoCo Pay reads the SMS messages received from the wallets and banks you choose, to confirm your store's orders automatically, even when the app is closed or not in use.\n\n")
+            tr('يرسل إلى متجرك المرتبط فقط: المبلغ، وآخر 4 أرقام من رقم العملية، واسم المرسل، ووقت الرسالة. لا يخرج نص الرسالة من هاتفك.\n\n', "It sends to your linked store only: the amount, the last 4 digits of the transaction number, the sender's name and the time. A message's text never leaves your phone.\n\n")
+            tr('يعرض لك أسماء المرسلين في هاتفك لتختار منهم، ولا يحفظ رسائل غير المختارين ولا يرسلها.', 'It shows the senders on your phone so you can choose. Messages from anyone else are never kept or sent.'),
+        action: tr('موافق', 'I agree'),
+        secondary: tr('لا أوافق', 'I do not agree'),
       ),
     ) ==
     true;
@@ -71,28 +72,27 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
     final perms = widget.perms;
     return Scaffold(
       body: Column(children: [
-        const ScreenBar(title: 'الصلاحيات'),
+        ScreenBar(title: tr('الصلاحيات', 'Permissions')),
         Expanded(
           child: ListenableBuilder(
             listenable: perms,
             builder: (context, _) => Appear(
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 120), children: [
                 ScreenHeading(
-                  title: perms.allGranted ? 'كل الصلاحيات مفعّلة' : 'صلاحيات مطلوبة',
+                  title: perms.allGranted ? tr('كل الصلاحيات مفعّلة', 'All permissions are on') : tr('صلاحيات مطلوبة', 'Permissions needed'),
                   description: perms.allGranted
-                      ? 'يستطيع التطبيق قراءة رسائل الاستلام وتأكيد التحويلات.'
-                      : 'امنح الصلاحيات الناقصة ليعمل التأكيد التلقائي. لا يقرأ التطبيق إلا ما يخص التحويلات.',
+                      ? tr('يستطيع التطبيق قراءة رسائل الاستلام وتأكيد التحويلات.', 'The app can read receipts and confirm transfers.')
+                      : tr('امنح الصلاحيات الناقصة ليعمل التأكيد التلقائي. لا يقرأ التطبيق إلا ما يخص التحويلات.', 'Give the missing ones so confirming works by itself. The app reads only the senders you choose.'),
                 ),
                 for (final p in PermId.values) _PermCard(info: p, granted: perms.granted[p] ?? false, onGrant: () => _grant(p)),
                 const SizedBox(height: 6),
-                // Android closes reading SMS for an app installed from a file until it is allowed on the
-                // app's own page; Xiaomi, Oppo, Huawei... keep auto-start there too.
-                const Text(
-                  'إذا رفض الهاتف صلاحية أو أوقف التطبيق بعد إغلاقه، افتح صفحة التطبيق في إعدادات الهاتف: من القائمة أعلى الصفحة اختر «السماح بالإعدادات المحظورة»، وفعّل «التشغيل التلقائي» إن وُجد.',
+                // Xiaomi, Oppo, Huawei... stop a closed app until auto-start is on, on the app's own page.
+                Text(
+                  tr('إذا أوقف الهاتف التطبيق بعد إغلاقه، افتح صفحة التطبيق في إعدادات الهاتف وفعّل «التشغيل التلقائي» إن وُجد.', "If the phone stops the app after you close it, open the app's page in the phone settings and turn on auto-start if it is there."),
                   style: TextStyle(fontSize: 13, color: CocoColors.text2, height: 1.6),
                 ),
                 const SizedBox(height: 4),
-                const Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: openAppSettings, child: Text('فتح صفحة التطبيق'))),
+                Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: openAppSettings, child: Text(tr('فتح صفحة التطبيق', "Open the app's page")))),
               ]),
             ),
           ),
@@ -100,7 +100,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
       ]),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('متابعة')),
+        child: FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('متابعة', 'Continue'))),
       ),
     );
   }
@@ -145,13 +145,13 @@ class _PermCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(color: CocoColors.brandLight, borderRadius: BorderRadius.circular(CocoRadius.badge)),
-              child: Text('مفعّلة', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: CocoColors.brandLightText)),
+              child: Text(tr('مفعّلة', 'On'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: CocoColors.brandLightText)),
             )
           else
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(72, 38), padding: const EdgeInsets.symmetric(horizontal: 14)),
               onPressed: onGrant,
-              child: const Text('منح'),
+              child: Text(tr('منح', 'Allow')),
             ),
         ]),
       );

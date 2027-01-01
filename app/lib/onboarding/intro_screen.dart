@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../language.dart';
 import '../theme/coco_theme.dart';
 import '../widgets/appear.dart';
 
@@ -20,11 +21,11 @@ class _Page {
   final String text;
 }
 
-const _pages = [
-  _Page('assets/illustrations/intro_1.svg', 'استغنى عن بوابات الدفع', 'العميل يحوّل على محفظتك على طول، من غير عمولة.'),
-  _Page('assets/illustrations/intro_2.svg', 'التطبيق بيقرا رسالة التحويل', 'بياخد المبلغ وآخر أرقام العملية لوحده.'),
-  _Page('assets/illustrations/intro_3.svg', 'الطلب يتأكد في ساعتها', 'من غير سكرين شوت ولا مراجعة بإيدك.'),
-  _Page('assets/illustrations/intro_4.svg', 'بياناتك في أمان', 'التطبيق بيقرا رسايل المحافظ والبنوك اللي تختارها بس، ونص الرسالة مبيخرجش من هاتفك.'),
+List<_Page> get _pages => [
+  _Page('assets/illustrations/intro_1.svg', tr('استغنى عن بوابات الدفع', 'No payment gateway needed'), tr('العميل يحوّل على محفظتك على طول، من غير عمولة.', 'Customers pay straight to your wallet, with no commission.')),
+  _Page('assets/illustrations/intro_2.svg', tr('التطبيق بيقرا رسالة التحويل', 'The app reads the transfer message'), tr('بياخد المبلغ وآخر أرقام العملية لوحده.', 'It takes the amount and the last digits by itself.')),
+  _Page('assets/illustrations/intro_3.svg', tr('الطلب يتأكد في ساعتها', 'The order is confirmed at once'), tr('من غير سكرين شوت ولا مراجعة بإيدك.', 'No screenshots and no checking by hand.')),
+  _Page('assets/illustrations/intro_4.svg', tr('بياناتك في أمان', 'Your messages stay private'), tr('التطبيق بيقرا رسايل المحافظ والبنوك اللي تختارها بس، ونص الرسالة مبيخرجش من هاتفك.', "The app reads only the wallets and banks you choose, and a message's text never leaves your phone.")),
 ];
 
 const _hideKey = 'coco_intro_hidden';
@@ -85,9 +86,9 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
             child: Row(children: [
-              _TopButton(label: 'تخطّي', onTap: widget.onDone),
+              _TopButton(label: tr('تخطّي', 'Skip'), onTap: widget.onDone),
               const Spacer(),
-              _TopButton(label: 'متظهرش تاني', onTap: _hideForGood, muted: true),
+              _TopButton(label: tr('متظهرش تاني', "Don't show again"), onTap: _hideForGood, muted: true),
             ]),
           ),
           Expanded(
@@ -117,9 +118,9 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                     ),
                     onPressed: last ? widget.onDone : () => _go(_index + 1),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(last ? 'يلا نبدأ' : 'التالي'),
+                      Text(last ? tr('يلا نبدأ', 'Get started') : tr('التالي', 'Next')),
                       const SizedBox(width: 8),
-                      Icon(last ? LucideIcons.check : LucideIcons.arrowLeft, size: 20),
+                      Icon(last ? LucideIcons.check : (arabic ? LucideIcons.arrowLeft : LucideIcons.arrowRight), size: 20),
                     ]),
                   ),
                 ),
@@ -133,14 +134,14 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                         padding: const EdgeInsetsDirectional.only(start: 12),
                         child: Semantics(
                           button: true,
-                          label: 'السابق',
+                          label: tr('السابق', 'Previous'),
                           child: Material(
                             color: CocoColors.surface,
                             shape: const CircleBorder(side: BorderSide(color: CocoColors.border)),
                             child: InkWell(
                               customBorder: const CircleBorder(),
                               onTap: () => _go(_index - 1),
-                              child: const SizedBox.square(dimension: 56, child: Icon(LucideIcons.arrowRight, color: CocoColors.text)),
+                              child: SizedBox.square(dimension: 56, child: Icon(arabic ? LucideIcons.arrowRight : LucideIcons.arrowLeft, color: CocoColors.text)),
                             ),
                           ),
                         ),

@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart' show openAppSettings;
 
+import '../language.dart';
 import '../api/api_client.dart';
 import '../theme/coco_theme.dart';
 import '../widgets/app_header.dart';
@@ -31,7 +32,7 @@ class LinkScreen extends StatelessWidget {
     if (code != null) return confirmLink(context, session, code);
     await showCocoSheet<void>(
       context,
-      const CocoSheet(tone: SheetTone.info, icon: LucideIcons.clipboard, title: 'لا يوجد رابط منسوخ', message: 'انسخ رابط الربط من لوحة المتجر أولًا، ثم اضغط «لصق رابط الربط».', action: 'حسنًا'),
+      CocoSheet(tone: SheetTone.info, icon: LucideIcons.clipboard, title: tr('لا يوجد رابط منسوخ', 'No link copied'), message: tr('انسخ رابط الربط من لوحة المتجر أولًا، ثم اضغط «لصق رابط الربط».', 'Copy the linking address from the store dashboard first, then tap “Paste the link”.'), action: tr('حسنًا', 'OK')),
     );
   }
 
@@ -51,13 +52,14 @@ class LinkScreen extends StatelessWidget {
               const SizedBox(height: 18),
               const BrandName(size: 26),
               const SizedBox(height: 6),
-              const Text('تأكيد تحويلات المحافظ والبنوك تلقائيًا', textAlign: TextAlign.center, style: TextStyle(color: CocoColors.text2, fontSize: 15)),
+              Text(tr('تأكيد تحويلات المحافظ والبنوك تلقائيًا', 'Confirms wallet and bank transfers automatically'), textAlign: TextAlign.center, style: TextStyle(color: CocoColors.text2, fontSize: 15)),
               const SizedBox(height: 32),
-              const ScreenHeading(title: 'ربط الهاتف بالمتجر', description: 'افتح صفحة كوكو باي في لوحة المتجر واضغط «ربط هاتف»، ثم امسح الكود الظاهر. الكود يعمل مرة واحدة ولمدة 10 دقائق.'),
-              FilledButton.icon(onPressed: () => _scan(context), icon: const Icon(LucideIcons.qrCode, size: 20), label: const Text('مسح الكود')),
+              ScreenHeading(title: tr('ربط الهاتف بالمتجر', 'Link this phone to a store'), description: tr('افتح صفحة كوكو باي في لوحة المتجر واضغط «ربط هاتف»، ثم امسح الكود الظاهر. الكود يعمل مرة واحدة ولمدة 10 دقائق.', 'Open the CoCo Pay page in the store dashboard, press “Link a phone”, then scan the code shown. A code works once, for 10 minutes.')),
+              FilledButton.icon(onPressed: () => _scan(context), icon: const Icon(LucideIcons.qrCode, size: 20), label: Text(tr('مسح الكود', 'Scan the code'))),
               const SizedBox(height: 10),
-              TextButton(onPressed: () => _paste(context), child: const Text('لصق رابط الربط')),
-              const SizedBox(height: 28),
+              TextButton(onPressed: () => _paste(context), child: Text(tr('لصق رابط الربط', 'Paste the link'))),
+              TextButton(onPressed: session.startDemo, child: Text(tr('جرّب التطبيق من غير ربط', 'Try the app without linking'))),
+              const SizedBox(height: 20),
               const ContactLinks(),
             ]),
           ),
@@ -71,11 +73,11 @@ Future<void> confirmLink(BuildContext context, Session session, PairCode code) a
   final nav = Navigator.of(context);
   Future<void> failed(Object e) => showCocoSheet<void>(
         context,
-        CocoSheet(tone: SheetTone.error, title: 'تعذّر الربط', message: e is ApiError ? e.message : 'حدث خطأ غير متوقع. حاول مرة أخرى.', action: 'حسنًا'),
+        CocoSheet(tone: SheetTone.error, title: tr('تعذّر الربط', 'Linking failed'), message: e is ApiError ? e.message : tr('حدث خطأ غير متوقع. حاول مرة أخرى.', 'Something went wrong. Try again.'), action: tr('حسنًا', 'OK')),
       );
 
   final String store;
-  showCocoSheet<void>(context, const CocoSheet(tone: SheetTone.progress, title: 'جارٍ قراءة الكود'));
+  showCocoSheet<void>(context, CocoSheet(tone: SheetTone.progress, title: tr('جارٍ قراءة الكود', 'Reading the code')));
   try {
     store = await session.storeOf(code);
     nav.pop();
@@ -91,15 +93,15 @@ Future<void> confirmLink(BuildContext context, Session session, PairCode code) a
     CocoSheet(
       tone: SheetTone.info,
       icon: LucideIcons.link,
-      title: 'ربط هذا الهاتف بمتجر «$store»؟',
-      message: 'يرسل الهاتف مبلغ كل تحويل وآخر أرقام عمليته إلى ${Uri.parse(code.server).host}.'
-          '${now == null ? '' : '\nيُفك ربطه بمتجر «${now.store}»، وتُحذف تحويلاته من هذا الهاتف.'}',
-      action: 'ربط الهاتف',
-      secondary: 'إلغاء',
+      title: tr('ربط هذا الهاتف بمتجر «$store»؟', 'Link this phone to “$store”?'),
+      message: tr('يرسل الهاتف مبلغ كل تحويل وآخر أرقام عمليته إلى ${Uri.parse(code.server).host}.', 'The phone sends the amount and last digits of each transfer to ${Uri.parse(code.server).host}.')
+          '${now == null ? '' : tr('\nيُفك ربطه بمتجر «${now.store}»، وتُحذف تحويلاته من هذا الهاتف.', '\nIt is unlinked from “${now.store}”, and its transfers are removed from this phone.')}',
+      action: tr('ربط الهاتف', 'Link the phone'),
+      secondary: tr('إلغاء', 'Cancel'),
     ),
   );
   if (yes != true || !context.mounted) return;
-  showCocoSheet<void>(context, const CocoSheet(tone: SheetTone.progress, title: 'جارٍ ربط الهاتف'));
+  showCocoSheet<void>(context, CocoSheet(tone: SheetTone.progress, title: tr('جارٍ ربط الهاتف', 'Linking the phone')));
   try {
     await session.pair(code);
     nav.pop();
@@ -137,16 +139,16 @@ class _ScanScreenState extends State<ScanScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         body: Column(children: [
-          const ScreenBar(title: 'مسح الكود'),
+          ScreenBar(title: tr('مسح الكود', 'Scan the code')),
           Expanded(
             child: MobileScanner(
               onDetect: _read,
-              errorBuilder: (_, __, ___) => const Padding(
+              errorBuilder: (_, __, ___) => Padding(
                 padding: EdgeInsets.all(16),
                 child: Column(children: [
-                  EmptyCard(icon: LucideIcons.cameraOff, title: 'الكاميرا غير متاحة', message: 'اسمح للتطبيق باستخدام الكاميرا ثم افتح هذه الصفحة مرة أخرى، أو انسخ رابط الربط والصقه.'),
+                  EmptyCard(icon: LucideIcons.cameraOff, title: tr('الكاميرا غير متاحة', 'The camera is not available'), message: tr('اسمح للتطبيق باستخدام الكاميرا ثم افتح هذه الصفحة مرة أخرى، أو انسخ رابط الربط والصقه.', 'Let the app use the camera and open this page again, or copy the link and paste it.')),
                   SizedBox(height: 10),
-                  OutlinedButton(onPressed: openAppSettings, child: Text('فتح الإعدادات')),
+                  OutlinedButton(onPressed: openAppSettings, child: Text(tr('فتح الإعدادات', 'Open settings'))),
                 ]),
               ),
             ),
@@ -156,7 +158,7 @@ class _ScanScreenState extends State<ScanScreen> {
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Text(
-                _wrong ? 'هذا ليس كود ربط كوكو باي. امسح الكود الظاهر في لوحة المتجر.' : 'وجّه الكاميرا إلى الكود في لوحة المتجر.',
+                _wrong ? tr('هذا ليس كود ربط كوكو باي. امسح الكود الظاهر في لوحة المتجر.', 'This is not a CoCo Pay code. Scan the one in the store dashboard.') : tr('وجّه الكاميرا إلى الكود في لوحة المتجر.', 'Point the camera at the code in the store dashboard.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 14, color: _wrong ? CocoColors.warning : CocoColors.text2),
               ),

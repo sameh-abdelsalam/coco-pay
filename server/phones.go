@@ -159,7 +159,6 @@ func (s *server) putHealth(w http.ResponseWriter, r *http.Request, d phone) {
 	var in struct {
 		AppVersion string `json:"app_version"`
 		SMS        bool   `json:"sms"`     // may read messages
-		Battery    bool   `json:"battery"` // the system does not stop it
 		Senders    int    `json:"senders"` // how many senders it reads
 		Waiting    int    `json:"waiting"` // read, not sent yet
 		Unclear    int    `json:"unclear"` // money came in, the amount or the number is not clear
