@@ -30,6 +30,9 @@ jobs:
       - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - run: go test -race ./...
+      - name: Under load
+        env: { LOAD: "on" }
+        run: go test -run TestLoad -v . | grep -vE "^(=== |PASS)"; test ${PIPESTATUS[0]} -eq 0
       - name: The payment page in a browser
         env:
           DATABASE_URL: postgres://postgres:test@localhost:5432/postgres

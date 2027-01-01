@@ -176,6 +176,21 @@ func TestOneTransferPaysOnce(t *testing.T) {
 	r.refused("transfer_used", "POST", "/v1/payments/"+b+"/confirm", r.key, map[string]any{"by": "منى", "transfer": m["id"]})
 }
 
+// The merchant confirms by hand, then the message comes: it pays nothing else.
+func TestConfirmedByHandUsesItsTransfer(t *testing.T) {
+	r := start(t)
+	a, page := r.payment("a", 50000)
+	r.ok("POST", page+"/claim", "", map[string]any{"last4": "4561"})
+	r.ok("POST", "/v1/payments/"+a+"/confirm", r.key, map[string]any{"by": "منى"})
+	b, page := r.payment("b", 50000)
+	r.ok("POST", page+"/claim", "", map[string]any{"last4": "4561"})
+	got := r.ok("POST", "/v1/device/transfers", r.dev, r.message("late", 50000, time.Now(), "4561"))
+	if got["reference"] != "a" {
+		t.Fatalf("the transfer went to %v", got["reference"])
+	}
+	r.status(b, "pending")
+}
+
 func TestWhatDoesNotMatch(t *testing.T) {
 	r := start(t)
 	a, page := r.payment("a", 50000)
