@@ -61,6 +61,13 @@ jobs:
           name: coco-pay-phone-apk
           path: app/build/app/outputs/flutter-apk/app-*-release.apk
           retention-days: 14
+      - run: flutter build appbundle --release
+        env: { FOR_PLAY: "1" }
+      - uses: actions/upload-artifact@v4 # not signed: store/sign.sh does it with the owner's key
+        with:
+          name: coco-pay-play-bundle
+          path: app/build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
 
   # The installed app on an Android phone (emulator) with real SMS: linked to the real server, then
   # every screen one by one, as it ships and on a small phone with large letters.
