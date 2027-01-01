@@ -62,6 +62,7 @@ const paid = async (p, what, seconds = 60) => {
   step(`${what}: paid after ${Math.round((Date.now() - from) / 1000)} s`);
 };
 
+sh('settings put global hide_error_dialogs 1'); // the emulator's own home screen may hang and cover the app
 sms(wallet, 'رصيد محفظتك 500 جنيه'); // so the wallet is in the phone's messages
 for (const p of ['READ_SMS', 'RECEIVE_SMS', 'POST_NOTIFICATIONS']) sh(`pm grant ${app} android.permission.${p}`);
 sh(`dumpsys deviceidle whitelist +${app}`);
