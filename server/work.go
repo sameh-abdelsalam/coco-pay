@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -125,7 +126,7 @@ func (s *server) sendEvent(ctx context.Context, e event) error {
 	}
 	var data any
 	var err error
-	if e.kind == "device.silent" {
+	if strings.HasPrefix(e.kind, "device.") {
 		rows, qerr := s.pool.Query(ctx, `SELECT `+deviceColumns+` FROM devices WHERE id = $1`, e.object)
 		if qerr != nil {
 			return qerr

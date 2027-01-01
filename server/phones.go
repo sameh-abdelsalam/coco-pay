@@ -92,8 +92,10 @@ func (s *server) pair(w http.ResponseWriter, r *http.Request) {
 		if live >= maxPhones {
 			return apiError{http.StatusConflict, "too_many_phones", "The store has 20 linked phones. Remove an old one first."}
 		}
-		_, err = tx.Exec(r.Context(), `INSERT INTO devices (id, store_id, name, key_hash) VALUES ($1, $2, $3, $4)`, id, store, in.Name, hash)
-		return err
+		if _, err := tx.Exec(r.Context(), `INSERT INTO devices (id, store_id, name, key_hash) VALUES ($1, $2, $3, $4)`, id, store, in.Name, hash); err != nil {
+			return err
+		}
+		return addEvent(r.Context(), tx, store, "device.changed", id)
 	})
 	send(w, map[string]any{"id": id, "key": key, "store": storeName}, err)
 }
@@ -105,13 +107,14 @@ type deviceView struct {
 	Health     json.RawMessage `json:"health"`
 	CreatedAt  time.Time       `json:"created_at"`
 	LastSeenAt time.Time       `json:"last_seen_at"`
+	Removed    bool            `json:"removed"`
 }
 
-const deviceColumns = `id, store_id, name, health, created_at, last_seen_at`
+const deviceColumns = `id, store_id, name, health, created_at, last_seen_at, removed_at IS NOT NULL`
 
 func scanDevice(row pgx.CollectableRow) (deviceView, error) {
 	var d deviceView
-	err := row.Scan(&d.ID, &d.StoreID, &d.Name, &d.Health, &d.CreatedAt, &d.LastSeenAt)
+	err := row.Scan(&d.ID, &d.StoreID, &d.Name, &d.Health, &d.CreatedAt, &d.LastSeenAt, &d.Removed)
 	d.CreatedAt, d.LastSeenAt = d.CreatedAt.UTC(), d.LastSeenAt.UTC()
 	return d, err
 }
@@ -139,11 +142,16 @@ func (s *server) unpair(w http.ResponseWriter, r *http.Request, d phone) {
 }
 
 func (s *server) removePhone(ctx context.Context, d phone) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE devices SET removed_at = NOW() WHERE store_id = $1 AND id = $2 AND removed_at IS NULL`, d.store, d.id)
-	if err == nil && tag.RowsAffected() == 0 {
-		err = errNotFound
-	}
-	return err
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE devices SET removed_at = NOW() WHERE store_id = $1 AND id = $2 AND removed_at IS NULL`, d.store, d.id)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return errNotFound
+		}
+		return addEvent(ctx, tx, d.store, "device.changed", d.id)
+	})
 }
 
 // putHealth is the phone's report, every 15 minutes: it also keeps the phone from being silent.
@@ -162,7 +170,13 @@ func (s *server) putHealth(w http.ResponseWriter, r *http.Request, d phone) {
 	}
 	if err == nil {
 		raw, _ := json.Marshal(in)
-		_, err = s.pool.Exec(r.Context(), `UPDATE devices SET health = $2 WHERE id = $1`, d.id, raw)
+		err = pgx.BeginFunc(r.Context(), s.pool, func(tx pgx.Tx) error {
+			tag, err := tx.Exec(r.Context(), `UPDATE devices SET health = $2 WHERE id = $1 AND health <> $2`, d.id, raw)
+			if err != nil || tag.RowsAffected() == 0 {
+				return err
+			}
+			return addEvent(r.Context(), tx, d.store, "device.changed", d.id)
+		})
 	}
 	send(w, map[string]bool{"saved": err == nil}, err)
 }

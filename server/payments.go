@@ -38,6 +38,9 @@ type paymentInput struct {
 	Contact   contact   `json:"contact"`
 	ReturnURL string    `json:"return_url"`
 	ValidFor  int       `json:"valid_for"` // seconds until the link closes, a day when left out
+	// Since is when the order was made, when that was before this request: money that came before it
+	// is for something else. Now when left out.
+	Since time.Time `json:"since"`
 }
 
 type payment struct {
@@ -155,16 +158,20 @@ func (s *server) createPayment(w http.ResponseWriter, r *http.Request, store uui
 	contact, _ := json.Marshal(in.Contact)
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
+	since := time.Now()
+	if !in.Since.IsZero() && in.Since.Before(since) {
+		since = in.Since
+	}
 	var p payment
 	err = s.inStore(r.Context(), store, func(tx pgx.Tx) error {
-		_, err := tx.Exec(r.Context(), `INSERT INTO payments (id, store_id, token, reference, label, amount, accounts, contact, return_url, expires_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW() + make_interval(secs => $10))
+		_, err := tx.Exec(r.Context(), `INSERT INTO payments (id, store_id, token, reference, label, amount, accounts, contact, return_url, expires_at, created_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW() + make_interval(secs => $10), $11)
 			ON CONFLICT (store_id, reference) DO UPDATE SET label = EXCLUDED.label, amount = EXCLUDED.amount, accounts = EXCLUDED.accounts,
 				contact = EXCLUDED.contact, return_url = EXCLUDED.return_url, expires_at = EXCLUDED.expires_at,
 				status = CASE WHEN payments.status = 'cancelled' THEN 'pending' ELSE payments.status END,
 				deadline = CASE WHEN payments.status = 'cancelled' THEN NULL ELSE payments.deadline END
 			WHERE payments.status <> 'paid'`,
-			uuid.New(), store, base64.RawURLEncoding.EncodeToString(b), in.Reference, in.Label, in.Amount, accounts, contact, in.ReturnURL, in.ValidFor)
+			uuid.New(), store, base64.RawURLEncoding.EncodeToString(b), in.Reference, in.Label, in.Amount, accounts, contact, in.ReturnURL, in.ValidFor, since)
 		if err != nil {
 			return err
 		}
