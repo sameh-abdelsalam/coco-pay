@@ -20,11 +20,11 @@ void main() {
     reader.take(log, 'VF-Cash', received, DateTime.utc(2027));
     reader.take(log, 'VF-Cash', received, DateTime.utc(2027, 2)); // the same message, read again
     final r = log.receipts.single;
-    expect((r.amountPiasters, r.last4, r.state), (45000, ['8901'], ReceiptState.waiting));
+    expect((r.amountPiasters, r.last4.join(), r.state), (45000, '8901', ReceiptState.waiting));
     expect('${r.toJson()}', isNot(contains('احمد')));
     expect('${r.toJson()}', isNot(contains('012345678901')));
     final back = Receipt.fromJson(r.toJson());
-    expect((back.id, back.amountPiasters, back.last4, back.state), (r.id, 45000, ['8901'], ReceiptState.waiting));
+    expect((back.id, back.amountPiasters, back.last4.join(), back.state), (r.id, 45000, '8901', ReceiptState.waiting));
   });
 
   test('a balance asks nothing, an unclear receipt is kept but never sent', () async {
