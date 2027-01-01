@@ -9,7 +9,7 @@ const words = () => screen().map((n) => n.text).filter(Boolean);
 const back = () => sh('input keyevent KEYCODE_BACK');
 const granted = (p) => new RegExp(`android.permission.${p}: granted=true`).test(sh(`dumpsys package ${app}`));
 const notice = () => sh('dumpsys notification --noredact').split('NotificationRecord').filter((n) => n.includes(app)).join('\n');
-const swipe = (up = true) => sh(small ? `input swipe 360 ${up ? '900 360 400' : '400 360 900'} 300` : `input swipe 540 ${up ? '1700 540 800' : '800 540 1700'} 300`);
+const swipe = (up = true) => sh(small ? `input swipe 360 ${up ? '900 360 400' : '400 360 900'} 900` : `input swipe 540 ${up ? '1700 540 800' : '800 540 1700'} 900`);
 /** Scrolls to a thing below the edge, or under the floating bar, before touching it. */
 async function tap(text, { bar = false } = {}) {
   const has = (n) => (text instanceof RegExp ? text.test(n.text) : n.text.includes(text));
@@ -19,7 +19,7 @@ async function tap(text, { bar = false } = {}) {
     const n = seen.filter(has).at(-1);
     if (n && !(nav && n.y > nav.y - (small ? 90 : 160))) break;
     if (n || i > 1) swipe();
-    await sleep(700);
+    await sleep(1800); // a page still moving swallows the touch
   }
   await touch(text);
 }
