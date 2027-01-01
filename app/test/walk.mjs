@@ -189,8 +189,8 @@ await tab('الإعدادات');
 await sees('سياسة الخصوصية');
 assert.deepEqual(english(words()), []);
 await tap('سياسة الخصوصية');
-await sees('coco-pay-privacy'); // on the screen: a browser still opening would come up over the app opened next
-open();
+await sees('coco-pay-privacy');
+back(); // the browser opens over the app's own page, as a person leaves it
 await tab('التحويلات');
 await sees('آخر أرقام العملية 0533');
 sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1');
@@ -202,7 +202,9 @@ step('11. Arabic pages, the privacy page, and the phone on its side');
 sh(`pm revoke ${app} android.permission.READ_SMS`);
 await sleep(3000);
 open();
-await sees(/عرض الصلاحيات الناقصة/, 60);
+await sees('وضع التجربة', 60);
+if (small) swipe();
+await sees(/عرض الصلاحيات الناقصة/);
 await tab('الإعدادات');
 await tap('إنهاء التجربة');
 await tap(/^إنهاء$/);
