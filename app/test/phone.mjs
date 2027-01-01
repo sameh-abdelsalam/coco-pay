@@ -3,7 +3,7 @@
 // The screen is read and touched from outside, as a person would. CI starts the emulator and the server.
 import assert from 'node:assert/strict';
 
-import { app, closeApp, open, restartPhone, screen, sh, sleep, sms, step, tap, until, wallet } from './emulator.mjs';
+import { app, closeApp, open, restartPhone, screen, sh, sleep, sleepPhone, sms, step, tap, until, wakePhone, wallet } from './emulator.mjs';
 
 const base = 'http://127.0.0.1:8080';
 async function api(method, path, key, body) {
@@ -67,12 +67,11 @@ sms(wallet, first.sms);
 await paid(first, 'app closed');
 
 // The phone asleep and saving its battery, with no battery permission asked for.
-sh('dumpsys battery unplug; input keyevent KEYCODE_SLEEP; dumpsys deviceidle force-idle');
-assert.match(sh('dumpsys deviceidle get deep'), /IDLE/, 'the phone is in deep sleep');
+await sleepPhone();
 const asleep = await payment('asleep', 52000);
 sms(wallet, asleep.sms);
 await paid(asleep, 'phone asleep', 120);
-sh('dumpsys deviceidle unforce; dumpsys battery reset; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
+wakePhone();
 
 // What is not a transfer, and a sender nobody chose, confirm nothing.
 const second = await payment('silent', 30000);

@@ -60,3 +60,12 @@ export async function restartPhone() {
   await until('the phone to start', 300, () => { try { return sh('getprop sys.boot_completed').trim() === '1'; } catch { return false; } });
   await sleep(20_000);
 }
+/** The screen off, on battery, in the deepest sleep Android has. */
+export async function sleepPhone() {
+  sh('svc power stayon false; dumpsys battery unplug; dumpsys deviceidle enable');
+  await until('deep sleep', 30, () => {
+    sh('input keyevent KEYCODE_SLEEP; dumpsys deviceidle force-idle');
+    return sh('dumpsys deviceidle get deep').includes('IDLE');
+  });
+}
+export const wakePhone = () => sh('dumpsys deviceidle unforce; dumpsys battery reset; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');

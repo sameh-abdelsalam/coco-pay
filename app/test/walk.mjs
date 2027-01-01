@@ -2,7 +2,7 @@
 // released build is walked as it ships). SMALL=1: a small phone with large letters.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { adb, app, closeApp, open, restartPhone, screen, sees, sh, sleep, sms, step, tap as touch, until, wallet } from './emulator.mjs';
+import { adb, app, closeApp, open, restartPhone, screen, sees, sh, sleep, sleepPhone, sms, step, tap as touch, until, wakePhone, wallet } from './emulator.mjs';
 
 const small = process.env.SMALL === '1';
 const words = () => screen().map((n) => n.text).filter(Boolean);
@@ -133,11 +133,10 @@ if (film) {
   adb('pull', '/sdcard/walk.mp4', 'walk.mp4');
   closeApp();
 }
-sh('dumpsys battery unplug; input keyevent KEYCODE_SLEEP; dumpsys deviceidle force-idle');
-assert.match(sh('dumpsys deviceidle get deep'), /IDLE/);
+await sleepPhone();
 sms(wallet, receipt(330, 200300400533));
 await noticed(330, 'asleep');
-sh('dumpsys deviceidle unforce; dumpsys battery reset; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
+wakePhone();
 step('7b. real message: phone asleep');
 
 // What must be left alone: another sender, a balance, money out, the same message again.
