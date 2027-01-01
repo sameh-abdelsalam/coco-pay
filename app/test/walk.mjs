@@ -189,7 +189,7 @@ await tab('الإعدادات');
 await sees('سياسة الخصوصية');
 assert.deepEqual(english(words()), []);
 await tap('سياسة الخصوصية');
-await until('the privacy page asked for', 20, () => adb('logcat', '-d', '-s', 'ActivityTaskManager:I').includes('cocoorders.com/'));
+await sees('coco-pay-privacy'); // on the screen: a browser still opening would come up over the app opened next
 open();
 await tab('التحويلات');
 await sees('آخر أرقام العملية 0533');
