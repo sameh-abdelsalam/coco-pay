@@ -29,11 +29,15 @@ function screen() {
   try {
     sh('uiautomator dump /sdcard/ui.xml');
     const plain = (s) => s.replace(/&#10;/g, '\n').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-    return [...sh('cat /sdcard/ui.xml').matchAll(/<node [^>]*>/g)].map(([n]) => {
+    const seen = [...sh('cat /sdcard/ui.xml').matchAll(/<node [^>]*>/g)].map(([n]) => {
       const at = (k) => plain(n.match(new RegExp(` ${k}="([^"]*)"`))?.[1] ?? '');
       const [x1, y1, x2, y2] = at('bounds').match(/\d+/g).map(Number);
       return { text: at('text') || at('content-desc'), x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
     });
+    // The emulator's own home screen may hang on a busy machine and cover the app with a question.
+    const hung = seen.some((n) => n.text.includes("isn't responding")) && seen.find((n) => n.text === 'Close app');
+    if (hung) sh(`input tap ${hung.x} ${hung.y}`);
+    return hung ? [] : seen;
   } catch {
     return []; // the screen was moving
   }
