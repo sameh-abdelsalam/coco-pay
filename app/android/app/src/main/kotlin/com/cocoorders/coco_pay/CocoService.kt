@@ -125,7 +125,7 @@ class CocoService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_status)
             .setContentTitle(if (online) "كوكو باي يعمل" else "كوكو باي: لا يوجد اتصال بالإنترنت")
             .setContentText(
                 if (online) line.ifEmpty { "يتابع رسائل الاستلام ويؤكد التحويلات تلقائيًا." }

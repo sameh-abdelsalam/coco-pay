@@ -44,6 +44,10 @@ void main() {
   });
 
   testWidgets('messages are read only after a clear yes', (tester) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(400, 900); // a phone: the sheet and its buttons fit
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: Scaffold()));
     final context = tester.element(find.byType(Scaffold));
     for (final (answer, close) in <(bool, Future<void> Function())>[
