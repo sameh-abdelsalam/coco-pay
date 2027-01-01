@@ -46,7 +46,7 @@ CREATE TABLE payments (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (store_id, reference)
 );
-CREATE INDEX payments_open ON payments (store_id, amount) WHERE status IN ('pending', 'failed');
+CREATE INDEX payments_amount ON payments (store_id, amount); -- paid ones too: a transfer looks for the one confirmed by hand
 CREATE INDEX payments_deadline ON payments (deadline) WHERE status = 'pending';
 
 CREATE TABLE transfers (
@@ -62,7 +62,7 @@ CREATE TABLE transfers (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (store_id, id)
 );
-CREATE INDEX transfers_unused ON transfers (store_id, amount) WHERE payment_id IS NULL;
+CREATE INDEX transfers_amount ON transfers (store_id, amount); -- used ones too: a second message about one transfer
 CREATE INDEX transfers_recent ON transfers (store_id, received_at DESC);
 CREATE INDEX transfers_device ON transfers (device_id, received_at DESC);
 

@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type rig struct {
@@ -39,7 +38,7 @@ func start(t *testing.T) *rig {
 	if dsn == "" {
 		t.Skip("TEST_DATABASE_URL is not set")
 	}
-	pool, err := pgxpool.New(context.Background(), dsn)
+	pool, err := openPool(context.Background(), dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
