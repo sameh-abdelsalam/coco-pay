@@ -21,7 +21,8 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final setup = session.setup;
-    final link = session.link!;
+    final link = session.link;
+    if (link == null) return const SizedBox(); // just unlinked, while the page fades out
     return ListenableBuilder(
       listenable: Listenable.merge([setup, session.perms]),
       builder: (context, _) => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 120), children: [
