@@ -120,9 +120,11 @@ jobs:
           disable-animations: true
           cores: 4
           ram-size: 4096M
+          # The action's own options, and no Vulkan: the emulator itself died in it ("Failed to unbox VkDeviceMemory").
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -feature -Vulkan
           script: |
             adb install ${{ matrix.apk }}
-            node app/test/${{ matrix.script }} || (adb exec-out screencap -p > failed.png; adb logcat -d | grep -E "flutter +:|CocoService|FATAL|AndroidRuntime: +(at|java|Caused)" | tail -60; tail -20 /tmp/coco-pay.log; exit 1)
+            node app/test/${{ matrix.script }} || (timeout 30 adb exec-out screencap -p > failed.png; timeout 30 adb logcat -d | grep -E "flutter +:|CocoService|FATAL|AndroidRuntime: +(at|java|Caused)" | tail -60; tail -20 /tmp/coco-pay.log; exit 1)
       - uses: actions/upload-artifact@v4 # the screen where it stopped; the film of the walk
         if: always()
         with:
