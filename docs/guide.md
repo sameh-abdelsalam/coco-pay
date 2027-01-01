@@ -5,7 +5,8 @@
 ## How it works
 
 1. Your store asks the server for a payment and sends the customer to its page.
-2. The customer transfers the money, then writes the last 4 digits of the mobile it came from, or of the transaction number.
+2. The customer transfers the money, then writes the last 4 digits of the transaction number, or of their mobile when they paid
+   from InstaPay to a wallet: there each side gets a transaction number of its own.
 3. The app on your phone reads the "money received" SMS and sends the amount and those digits.
 4. The server matches them and tells your store the order is paid.
 
