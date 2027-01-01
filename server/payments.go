@@ -351,6 +351,14 @@ func (s *server) settle(ctx context.Context, tx pgx.Tx, p *payment) error {
 // matchTransfer pays the one payment the transfer fits. Two that both fit are left for the store:
 // nobody can tell whose money it is.
 func (s *server) matchTransfer(ctx context.Context, tx pgx.Tx, store uuid.UUID, id string) (uuid.UUID, error) {
+	// The money of a payment the merchant confirmed by hand before its message came: it is used up
+	// there, or it would pay a second one.
+	if _, err := tx.Exec(ctx, `UPDATE transfers SET payment_id = (SELECT p.id FROM payments p WHERE p.store_id = transfers.store_id AND p.status = 'paid'
+			AND p.amount = transfers.amount AND p.claims && transfers.last4 AND transfers.received_at >= p.created_at - INTERVAL '10 minutes'
+			AND NOT EXISTS (SELECT 1 FROM transfers u WHERE u.payment_id = p.id) ORDER BY p.created_at LIMIT 1)
+		WHERE store_id = $1 AND id = $2 AND payment_id IS NULL AND NOT duplicate`, store, id); err != nil {
+		return uuid.Nil, err
+	}
 	rows, err := tx.Query(ctx, `SELECT p.id FROM transfers t JOIN payments p ON `+fits+` WHERE t.store_id = $1 AND t.id = $2 LIMIT 2`, store, id)
 	if err != nil {
 		return uuid.Nil, err
