@@ -6,6 +6,7 @@ import '../theme/coco_theme.dart';
 import '../widgets/coco_sheet.dart';
 import '../setup/permissions_screen.dart';
 import '../setup/senders_screen.dart';
+import '../widgets/contact_links.dart';
 import '../widgets/list_row.dart';
 
 /// Settings: the trusted senders, the permissions, and unlinking this phone.
@@ -37,6 +38,7 @@ class SettingsScreen extends StatelessWidget {
         child: Column(children: [
           ListRow(icon: LucideIcons.inbox, title: 'جهات الرسائل', subtitle: setup.senders.isEmpty ? 'لم تُختر بعد' : null, value: setup.senders.isEmpty ? null : setup.senders.join('، '), onTap: () => openSendersScreen(context, setup)),
           ListRow(icon: LucideIcons.shieldCheck, title: 'الصلاحيات', subtitle: session.perms.allGranted ? 'كل الصلاحيات مفعّلة' : 'صلاحيات ناقصة: ${session.perms.missing}', onTap: () => openPermissionsScreen(context, session.perms)),
+          const ListRow(icon: LucideIcons.fileText, title: 'سياسة الخصوصية', onTap: openPrivacy),
         ]),
       ),
       const SizedBox(height: 12),

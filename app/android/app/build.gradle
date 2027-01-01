@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.cocoorders.coco_pay"
-    compileSdk = 35
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -25,7 +25,7 @@ android {
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 26 // notification channels and the network callback on the main thread start at Android 8
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = 36 // Google Play's least for new apps since 2026-08-31
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

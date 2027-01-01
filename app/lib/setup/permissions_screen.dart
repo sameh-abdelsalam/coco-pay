@@ -6,6 +6,7 @@ import '../theme/coco_theme.dart';
 import '../widgets/app_header.dart';
 import '../widgets/appear.dart';
 import '../widgets/coco_route.dart';
+import '../widgets/coco_sheet.dart';
 import '../widgets/list_row.dart';
 import 'permissions.dart';
 
@@ -14,6 +15,23 @@ import 'permissions.dart';
 /// needed, and a button to grant it. States are checked again when the app returns to the front.
 Future<void> openPermissionsScreen(BuildContext context, PermissionsState perms) =>
     Navigator.of(context).push(CocoRoute<void>(PermissionsScreen(perms: perms)));
+
+/// Said before the phone asks to read messages, and nothing is read without «موافق»: closing the
+/// sheet any other way is a no. Google Play asks for these words; keep them true to the reader.
+Future<bool> agreeToReadMessages(BuildContext context) async =>
+    await showCocoSheet<bool>(
+      context,
+      const CocoSheet(
+        tone: SheetTone.info,
+        icon: LucideIcons.messageSquare,
+        title: 'قراءة رسائل الاستلام',
+        message: 'يقرأ كوكو باي رسائل SMS الواردة من المحافظ والبنوك التي تختارها، ليؤكد طلبات متجرك تلقائيًا، حتى عندما يكون التطبيق مغلقًا أو غير مستخدم.\n\n'
+            'يرسل إلى متجرك المرتبط فقط: المبلغ، وآخر 4 أرقام من رقم العملية، واسم المرسل، ووقت الرسالة. لا يخرج نص الرسالة من هاتفك.',
+        action: 'موافق',
+        secondary: 'لا أوافق',
+      ),
+    ) ==
+    true;
 
 class PermissionsScreen extends StatefulWidget {
   const PermissionsScreen({super.key, required this.perms});
@@ -42,6 +60,11 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
     if (state == AppLifecycleState.resumed) widget.perms.refresh();
   }
 
+  Future<void> _grant(PermId p) async {
+    if (p == PermId.sms && !await agreeToReadMessages(context)) return;
+    await widget.perms.request(p);
+  }
+
   @override
   Widget build(BuildContext context) {
     final perms = widget.perms;
@@ -59,7 +82,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
                       ? 'يستطيع التطبيق قراءة رسائل الاستلام وتأكيد التحويلات.'
                       : 'امنح الصلاحيات الناقصة ليعمل التأكيد التلقائي. لا يقرأ التطبيق إلا ما يخص التحويلات.',
                 ),
-                for (final p in PermId.values) _PermCard(info: p, granted: perms.granted[p] ?? false, onGrant: () => perms.request(p)),
+                for (final p in PermId.values) _PermCard(info: p, granted: perms.granted[p] ?? false, onGrant: () => _grant(p)),
                 const SizedBox(height: 6),
                 // Android closes reading SMS for an app installed from a file until it is allowed on the
                 // app's own page; Xiaomi, Oppo, Huawei... keep auto-start there too.

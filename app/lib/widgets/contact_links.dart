@@ -18,6 +18,10 @@ class CocoContacts {
 
 const cocoContacts = CocoContacts(whatsapp: '201035036657', facebook: 'https://www.facebook.com/CocoOrders', website: 'https://cocoorders.com');
 
+const privacyUrl = 'https://cocoorders.com/coco-pay-privacy';
+
+void openPrivacy() => launchUrl(Uri.parse(privacyUrl), mode: LaunchMode.externalApplication).ignore();
+
 class ContactLinks extends StatelessWidget {
   const ContactLinks({super.key});
 
@@ -51,6 +55,8 @@ class ContactLinks extends StatelessWidget {
             ),
           ),
       ]),
+      const SizedBox(height: 8),
+      const TextButton(onPressed: openPrivacy, child: Text('سياسة الخصوصية')),
     ]);
   }
 }

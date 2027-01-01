@@ -1,4 +1,5 @@
 import 'package:coco_pay/setup/device.dart';
+import 'package:coco_pay/setup/permissions_screen.dart';
 import 'package:coco_pay/setup/senders_screen.dart';
 import 'package:coco_pay/setup/setup_store.dart';
 import 'package:flutter/material.dart';
@@ -40,5 +41,21 @@ void main() {
     expect(told, [
       ['VF-Cash'],
     ]);
+  });
+
+  testWidgets('messages are read only after a clear yes', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    final context = tester.element(find.byType(Scaffold));
+    for (final (answer, close) in <(bool, Future<void> Function())>[
+      (true, () => tester.tap(find.text('موافق'))),
+      (false, () => tester.tap(find.text('لا أوافق'))),
+      (false, () => tester.tapAt(const Offset(10, 10))), // outside the sheet
+    ]) {
+      final said = agreeToReadMessages(context);
+      await tester.pumpAndSettle();
+      await close();
+      await tester.pumpAndSettle();
+      expect(await said, answer);
+    }
   });
 }
