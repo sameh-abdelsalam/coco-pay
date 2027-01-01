@@ -47,19 +47,21 @@ String _plain(String text) => latinDigits(text)
     .replaceAll('ة', 'ه')
     .trim();
 
+/// "تم تحويل ... إلى حسابك" is money in; any other "تم تحويل" is money out.
+final _toMerchant = RegExp(r'تحويل(?:[^.]|\.\d){0,60}?((الي|علي|ل) ?(حسابك|محفظتك|رصيدك)|(جنيه|ج\.? ?م|egp) (اليك|لك|لكم)(?![ء-ي]))|transferred to your');
+final _transferred = RegExp(r'تم (ال)?تحويل|\btransferred to\b');
 final _in = RegExp(
     r'استلام|استلمت|استقبال|استقبلت|اضافه|اضيف|ايداع|وصلك|وصل اليك|حول لك|حولك|وارد'
-    r'|تحويل(?:[^.]|\.\d){0,60}?((الي|علي|ل) ?(حسابك|محفظتك|رصيدك)| (اليك|اليكم|لك|لكم)(?![ء-ي]))'
-    r'|\b(received|credited|deposited|deposit|incoming)\b|\bsent you\b|transferred to your');
+    r'|\b(received|credited|deposited|deposit|incoming)\b|\bsent you\b');
 final _out = RegExp(
     r'تم خصم|تم سحب|تم دفع|تم ارسال|تم سداد|تم شراء|عمليه (شراء|سحب|دفع)|طلب سحب|قمت ب|من (حسابك|محفظتك|رصيدك)'
     r'|\b(debited|deducted|withdrawn|withdrawal|purchase)\b|\byou (have )?(sent|paid)\b|from your (account|wallet)');
 
 /// Words that make even a "received" message uncertain: it failed, has not happened, or is an offer or a code.
 final _doubt = RegExp(
-    r'فشل|لم يتم|لم تتم|مرفوض|تم رفض|تعذر|معلق|قيد|سيتم|سوف|طلب (تحويل|استلام)|استرداد|استرجاع|الغاء'
+    r'فشل|لم يتم|لم تتم|مرفوض|تم رفض|تعذر|معلق|قيد|سيتم|سوف|طلب (تحويل|استلام)|استرداد|استرجاع|الغاء|فاتوره|سداد|مدفوعات'
     r'|عرض|هديه|اربح|كاش باك|(رمز|كود) ?(ال)?(تحقق|تفعيل|سري)'
-    r'|\b(failed|declined|rejected|pending|reversed|refund|cancelled|canceled|request|requested|will be|offer|cashback|win|otp|verification|not received)\b');
+    r'|\b(bill|invoice|your payment|failed|declined|rejected|pending|reversed|refund|cancelled|canceled|request|requested|will be|offer|cashback|win|otp|verification|not received)\b');
 
 /// A run holding a digit: "1,250.50", "egp450", "ft2600123", "04/12/2026", "***1234".
 final _run = RegExp(r'[a-z0-9*]*\d[a-z0-9*,./:\-]*');
@@ -76,6 +78,8 @@ final _numberBefore = RegExp(
 final _accountBefore = RegExp(r'(حساب|بطاق|كارت|محفظ|المنتهي|ينتهي|\b(card|account|a/c|acct|wallet|ending))[^\d.]{0,16}$');
 final _balance = RegExp(r'الرصيد|(?<!(الي|في|علي) )(?<!ل)رصيد|المتاح|(?<!to your )\b(balance|bal|available)\b');
 final _fee = RegExp(r'رسوم|عموله|مصاريف|\b(fees?|charges?|commission)\b');
+final _helpLine = RegExp(r'(استفسار|اتصل|خدمه العملاء|الخط الساخن|شكوي|\b(call|contact|hotline|support))[^\d.]{0,20}$');
+final _landline = RegExp(r'^(0[23]\d{8}|0[4-9]\d{8}|0?[89]00\d{6,7})$');
 final _amountWord = RegExp(r'مبلغ|قيمه|استلام|اضافه|ايداع|\b(amount|received|credited)\b');
 
 int _lastOf(RegExp r, String s) => r.allMatches(s).lastOrNull?.start ?? -1;
@@ -118,6 +122,8 @@ ReadMessage readMessage(String body) {
       continue;
     }
     if (notPaid || phoneOf(run.replaceFirst(RegExp('^00'), '')) != null || _accountBefore.hasMatch(before)) continue;
+    // A help line is the same in every message, so its last digits would prove nothing.
+    if (_landline.hasMatch(run) || _helpLine.hasMatch(before)) continue;
     if (run.replaceAll(RegExp(r'\D'), '').length >= 6) {
       bare.add(run);
       from = end;
@@ -128,10 +134,13 @@ ReadMessage readMessage(String body) {
   final numbers = (labelled.isNotEmpty ? labelled : bare).toList();
   ReadMessage result(MessageKind k) => ReadMessage(k, amounts: k == MessageKind.other ? const [] : amounts.toList(), numbers: k == MessageKind.other ? const [] : numbers);
 
-  final incoming = _in.hasMatch(t), outgoing = _out.hasMatch(t), doubt = _doubt.hasMatch(t);
+  final toMerchant = _toMerchant.hasMatch(t);
+  final incoming = toMerchant || _in.hasMatch(t);
+  final outgoing = _out.hasMatch(t) || (!toMerchant && _transferred.hasMatch(t));
+  final doubt = _doubt.hasMatch(t);
   // Money in whose amount was not found is still shown to the merchant, never lost.
   if (amounts.isEmpty && !unreadable) return result(incoming && !outgoing && numbers.isNotEmpty ? MessageKind.review : MessageKind.other);
-  if (!incoming) return result(outgoing || doubt || numbers.isEmpty || t.contains('تم تحويل') ? MessageKind.other : MessageKind.review);
-  final clear = !outgoing && !doubt && !unreadable && amounts.length == 1 && numbers.isNotEmpty && numbers.length <= 2;
+  if (!incoming) return result(outgoing || doubt || numbers.isEmpty ? MessageKind.other : MessageKind.review);
+  final clear = !outgoing && !doubt && !unreadable && amounts.length == 1 && numbers.isNotEmpty && numbers.length <= (labelled.isEmpty ? 1 : 2);
   return result(clear ? MessageKind.transfer : MessageKind.review);
 }

@@ -91,6 +91,19 @@ void main() {
     kind(MessageKind.review, 'تم استلام 500 من احمد. رقم العملية 998877665544');
   });
 
+  test('money out with a word of receiving in it never confirms by itself', () {
+    kind(MessageKind.review, 'تم تحويل 500 جنيه إلى 01012345678 وتم إضافة 5 نقاط. رقم العملية 998877665544');
+    kind(MessageKind.other, 'تم تحويل 500 جنيه إلى 01012345678. رقم العملية 998877665544. شكرا لك');
+    kind(MessageKind.review, 'Your payment of EGP 500 was received. Ref 998877665544');
+    kind(MessageKind.review, 'تم استلام سداد فاتورة بمبلغ 500 جنيه. رقم العملية 998877665544');
+  });
+
+  test('a help line is never the transaction number', () {
+    kind(MessageKind.review, 'تم استلام 500 جنيه. للاستفسار 0225551234');
+    kind(MessageKind.review, 'تم استلام 500 جنيه. 998877665544 او 112233445566');
+    transfer('تم استلام 500 جنيه. رقم العملية 998877665544. للاستفسار 0225551234', 50000, ['5544']);
+  });
+
   test('only 4 digits of each number are given for sending', () {
     final r = readMessage('تم استلام مبلغ 500 جنيه. رقم العملية 998877665544، رقم مرجعي 112233445566');
     expect(r.last4, ['5544', '5566']);
