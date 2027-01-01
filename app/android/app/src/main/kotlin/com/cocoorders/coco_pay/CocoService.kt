@@ -90,6 +90,12 @@ class CocoService : Service() {
         engine = e
     }
 
+    private fun stopReader() {
+        bg = null
+        engine?.destroy()
+        engine = null
+    }
+
     private fun drainNow() {
         bg?.invokeMethod("drain", null)
     }
@@ -98,8 +104,7 @@ class CocoService : Service() {
 
     override fun onDestroy() {
         instance = null
-        engine?.destroy()
-        engine = null
+        stopReader()
         callback?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
         super.onDestroy()
     }
@@ -155,6 +160,9 @@ class CocoService : Service() {
         fun stop(context: Context) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ON, false).apply()
             Inbox.clear(context)
+            // At once: Android stops the service later, and a pass still running would write the old
+            // store's transfers back after they are cleared.
+            instance?.stopReader()
             context.stopService(Intent(context, CocoService::class.java))
         }
 

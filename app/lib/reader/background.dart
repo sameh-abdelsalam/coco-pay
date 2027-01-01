@@ -34,8 +34,13 @@ void runBackgroundReader() {
 }
 
 class Reader {
-  Reader({Future<ApiClient?> Function()? client}) : _client = client ?? _linked;
+  Reader({Future<ApiClient?> Function()? client, this.retryAfter = const Duration(seconds: 30)}) : _client = client ?? _linked;
   final Future<ApiClient?> Function() _client;
+
+  /// A customer's payment page lasts 10 minutes, so what the server did not take is sent again soon,
+  /// not at the next 15 minute check-in.
+  final Duration retryAfter;
+  Timer? _retry;
   bool _busy = false;
   bool _again = false;
 
@@ -91,6 +96,8 @@ class Reader {
 
     final stopped = await send(log);
     await log.save();
+    _retry?.cancel();
+    if (stopped != null && stopped.code != 'unauthorized' && log.receipts.any((r) => r.state == ReceiptState.waiting)) _retry = Timer(retryAfter, run);
     await _status(log, stopped);
   }
 

@@ -115,7 +115,7 @@ class _CocoPayAppState extends State<CocoPayApp> with WidgetsBindingObserver {
           } else if (session.restoring) {
             (screen, key) = (const Scaffold(body: Center(child: DotsSpinner(size: 34, color: CocoColors.brand))), 'wait');
           } else if (session.link != null) {
-            (screen, key) = (AppShell(session: session), 'app');
+            (screen, key) = (AppShell(session: session), 'app ${session.link!.key}'); // another store opens afresh
           } else {
             (screen, key) = (LinkScreen(session: session), 'link');
           }

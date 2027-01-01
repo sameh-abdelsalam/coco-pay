@@ -1,6 +1,8 @@
 import 'package:coco_pay/api/api_client.dart';
+import 'package:coco_pay/demo.dart';
 import 'package:coco_pay/link/link_screen.dart';
 import 'package:coco_pay/link/session.dart';
+import 'package:coco_pay/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -72,6 +74,27 @@ void main() {
     expect(session.link, isNull);
     expect(stored, isEmpty);
   });
+
+  testWidgets('a phone linked from inside the trial opens afresh, on its permissions', (tester) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(500, 2400);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    mockPhone({'coco_link': '{"server":"$demoServer","key":"trial","store":""}'});
+    mockChannel('dev.fluttercommunity.plus/connectivity', (_) async => ['wifi']);
+    mockChannel('dev.fluttercommunity.plus/connectivity_status', (_) async => null);
+    mockChannel('flutter.baseflow.com/permissions/methods', (_) async => 0);
+    final session = Session(client: (s, k) => FakeApi(server(), server: s, key: k));
+    await session.restore();
+    await tester.pumpWidget(CocoPayApp(session: session, showIntro: false));
+    await tester.pumpAndSettle();
+    expect(find.text('جرّب رسالة مثال'), findsOneWidget);
+    await session.pair(code);
+    await tester.pumpAndSettle();
+    expect(find.text('صلاحيات مطلوبة'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  }, timeout: const Timeout(Duration(seconds: 60)));
 
   testWidgets('the merchant is asked with the store and the server before linking', (tester) async {
     SharedPreferences.setMockInitialValues({});

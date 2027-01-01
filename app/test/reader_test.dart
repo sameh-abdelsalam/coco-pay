@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:coco_pay/api/api_client.dart';
@@ -104,6 +105,20 @@ void main() {
     missed = [sms('', '012345678901'), sms('', '999988887777'), sms('', '111122223333', from: 'Friend')];
     await reader.run();
     expect((await ReceiptLog.load()).receipts.expand((r) => r.last4), unorderedEquals(['8901', '7777']));
+  });
+
+  test('a transfer the server did not take is sent again soon, by itself', () async {
+    SharedPreferences.setMockInitialValues({'coco_senders': ['VF-Cash'], 'coco_transfers': jsonEncode([waiting('a').toJson()])});
+    mockChannel('coco/bg', (_) async => null);
+    var tries = 0;
+    final api = FakeApi({
+      'POST /v1/device/transfers': (b) => ++tries == 1 ? ApiError('network') : {'id': b['id'], 'payment_id': 'p1'},
+    });
+    await Reader(client: () async => api, retryAfter: Duration.zero).run();
+    expect((await ReceiptLog.load()).receipts.single.state, ReceiptState.waiting);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect((await ReceiptLog.load()).receipts.single.state, ReceiptState.matched);
+    expect(tries, 2);
   });
 
   test('one damaged saved entry does not stop the log loading', () async {
