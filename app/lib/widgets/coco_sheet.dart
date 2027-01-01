@@ -39,7 +39,7 @@ class CocoSheet extends StatelessWidget {
         const SizedBox(height: 28),
         Center(child: _Badge(tone: tone, icon: icon)),
         const SizedBox(height: 22),
-        Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w400, color: CocoColors.text)),
+        Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w500, color: CocoColors.text)),
         if (message != null) ...[
           const SizedBox(height: 8),
           Text(message!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: CocoColors.text2, height: 1.7)),
@@ -95,9 +95,9 @@ class _Badge extends StatelessWidget {
       child: Container(
         width: 80,
         height: 80,
-        decoration: BoxDecoration(color: tone == SheetTone.progress ? Colors.white : solid, shape: BoxShape.circle),
+        decoration: BoxDecoration(color: tone == SheetTone.progress ? CocoColors.surface2 : solid, shape: BoxShape.circle),
         alignment: Alignment.center,
-        child: tone == SheetTone.progress && icon == null ? DotsSpinner(size: 36, color: solid) : Icon(icon ?? ic, color: Colors.white, size: 38),
+        child: tone == SheetTone.progress && icon == null ? DotsSpinner(size: 36, color: solid) : Icon(icon ?? ic, color: tone == SheetTone.progress ? solid : CocoColors.onBrand, size: 38),
       ),
     );
   }

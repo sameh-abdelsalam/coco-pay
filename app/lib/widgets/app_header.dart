@@ -3,8 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/coco_theme.dart';
 
-/// The platform logo (owner, 2026-12-07): the text «كوكو أوردرز», «كوكو» in brand green and «أوردرز» in
-/// the text color, with الحروف المرسلة (ss01). The same text logo as everywhere else.
+/// The logo: the text «كوكو باي», «كوكو» in lime, with الحروف المرسلة (ss01), like the site's.
 class BrandName extends StatelessWidget {
   const BrandName({super.key, this.size = 22});
   final double size;
@@ -14,7 +13,7 @@ class BrandName extends StatelessWidget {
         TextSpan(style: TextStyle(fontSize: size, fontWeight: FontWeight.w500, fontFeatures: const [FontFeature.enable('ss01')]), children: [
           TextSpan(text: 'كوكو', style: const TextStyle(color: CocoColors.brand)),
           const TextSpan(text: ' '),
-          TextSpan(text: 'أوردرز', style: const TextStyle(color: CocoColors.text)),
+          TextSpan(text: 'باي', style: const TextStyle(color: CocoColors.text)),
         ]),
         textAlign: TextAlign.center,
       );

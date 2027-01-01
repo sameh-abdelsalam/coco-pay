@@ -60,14 +60,14 @@ class _StatusCard extends StatelessWidget {
     final steps = [true, perms.allGranted, setup.simDone, setup.sendersDone, setup.templatesDone];
     final done = steps.where((s) => s).length;
     final ready = done == steps.length;
-    const amber = Color(0xFFB45309);
+    const amber = CocoColors.warning;
     return CocoCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Container(
             width: 52,
             height: 52,
-            decoration: BoxDecoration(color: ready ? CocoColors.brandLight : const Color(0xFFFFF4E5), borderRadius: BorderRadius.circular(CocoRadius.container)),
+            decoration: BoxDecoration(color: ready ? CocoColors.brandLight : CocoColors.warningLight, borderRadius: BorderRadius.circular(CocoRadius.container)),
             child: Icon(ready ? LucideIcons.shieldCheck : LucideIcons.shieldAlert, color: ready ? CocoColors.brand : amber, size: 26),
           ),
           const SizedBox(width: 14),
@@ -100,8 +100,8 @@ class _StatusCard extends StatelessWidget {
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
               foregroundColor: CocoColors.text,
-              side: const BorderSide(color: Color(0xFFF5C27A)),
-              backgroundColor: const Color(0xFFFFF8EE),
+              side: const BorderSide(color: CocoColors.warningBorder),
+              backgroundColor: CocoColors.warningLight,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CocoRadius.control)),
               textStyle: const TextStyle(fontFamily: cocoFont, fontFamilyFallback: cocoFontFallback, fontSize: 15, fontWeight: FontWeight.w400),
             ),
@@ -196,7 +196,7 @@ class _ReportCardState extends State<_ReportCard> {
         const SizedBox(height: 12),
         _ReportLine(icon: LucideIcons.circleCheck, color: CocoColors.brand, label: 'تحويلات أكدت طلبات', count: confirmed.length, amount: sum(confirmed)),
         const SizedBox(height: 10),
-        _ReportLine(icon: LucideIcons.clock, color: const Color(0xFFB45309), label: 'تحويلات لم تؤكد طلبًا بعد', count: open.length, amount: sum(open)),
+        _ReportLine(icon: LucideIcons.clock, color: CocoColors.warning, label: 'تحويلات لم تؤكد طلبًا بعد', count: open.length, amount: sum(open)),
         const SizedBox(height: 10),
         _ReportLine(icon: LucideIcons.receipt, color: CocoColors.text2, label: 'كل التحويلات المقروءة', count: today.length, amount: sum(today)),
       ]),

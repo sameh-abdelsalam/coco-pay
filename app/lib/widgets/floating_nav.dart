@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import '../theme/coco_theme.dart';
 import 'appear.dart';
 
-/// The bottom navigation: a solid brand green bar floating above the content, without a border
-/// and with a soft shadow (owner, 2026-11-26). Each tab takes an equal share of the bar; a white
+/// The bottom navigation: a solid lime bar floating above the content, without a border
+/// and with a soft shadow (owner, 2026-11-26). Each tab takes an equal share of the bar; a dark
 /// block fills the selected tab's whole share and slides to the tapped tab.
 
 class NavItem {
@@ -57,7 +57,7 @@ class _FloatingNavState extends State<FloatingNav> with SingleTickerProviderStat
         decoration: BoxDecoration(
           color: CocoColors.brand,
           borderRadius: BorderRadius.circular(CocoRadius.surface),
-          boxShadow: const [BoxShadow(color: Color(0x2E17212F), blurRadius: 16, offset: Offset(0, 6))],
+          boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 16, offset: Offset(0, 6))],
         ),
         child: LayoutBuilder(builder: (context, box) {
           final slot = box.maxWidth / items.length;
@@ -72,7 +72,7 @@ class _FloatingNavState extends State<FloatingNav> with SingleTickerProviderStat
                   bottom: 0,
                   width: slot - 4,
                   child: Container(
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(CocoRadius.surface)),
+                    decoration: BoxDecoration(color: CocoColors.onBrand, borderRadius: BorderRadius.circular(CocoRadius.surface)),
                   ),
                 ),
                 Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -86,9 +86,9 @@ class _FloatingNavState extends State<FloatingNav> with SingleTickerProviderStat
     );
   }
 
-  /// One tab; [on] is how much the white block covers it (0 to 1), which blends its colors.
+  /// One tab; [on] is how much the dark block covers it (0 to 1), which blends its colors.
   Widget _tab(int i, double on) {
-    final color = Color.lerp(Colors.white, CocoColors.text, on)!;
+    final color = Color.lerp(CocoColors.onBrand, CocoColors.brand, on)!;
     return Semantics(
       button: true,
       selected: i == widget.index,

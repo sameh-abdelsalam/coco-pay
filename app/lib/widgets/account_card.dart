@@ -22,7 +22,7 @@ class AccountCard extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(color: CocoColors.brand, borderRadius: BorderRadius.circular(CocoRadius.container)),
             child: Text(m.name.isEmpty ? 'C' : m.name.characters.first,
-                style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w400)),
+                style: const TextStyle(color: CocoColors.onBrand, fontSize: 24, fontWeight: FontWeight.w400)),
           ),
           const SizedBox(width: 14),
           Expanded(

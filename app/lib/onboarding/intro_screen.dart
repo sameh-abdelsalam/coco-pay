@@ -79,7 +79,7 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     final last = _index == _pages.length - 1;
     return Scaffold(
-      backgroundColor: CocoColors.surface,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(children: [
           Padding(
@@ -108,7 +108,7 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(CocoRadius.surface),
-                    boxShadow: const [BoxShadow(color: Color(0x4000A844), blurRadius: 18, offset: Offset(0, 8))],
+                    boxShadow: const [BoxShadow(color: Color(0x33C6F432), blurRadius: 18, offset: Offset(0, 8))],
                   ),
                   child: FilledButton(
                     style: FilledButton.styleFrom(

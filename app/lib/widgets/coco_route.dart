@@ -15,7 +15,7 @@ class CocoRoute<T> extends PageRouteBuilder<T> {
             final t = CurvedAnimation(parent: a, curve: CocoMotion.curve, reverseCurve: Curves.easeInCubic);
             return SlideTransition(
               position: Tween(begin: const Offset(-1, 0), end: Offset.zero).animate(t),
-              child: ColoredBox(color: CocoColors.page, child: child),
+              child: DecoratedBox(decoration: cocoGlow, child: child),
             );
           },
         );

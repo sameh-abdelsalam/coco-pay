@@ -123,11 +123,11 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
         child: Row(children: [
-          Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: amber ? const Color(0xFFB45309) : CocoColors.text)),
+          Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: amber ? CocoColors.warning : CocoColors.text)),
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(color: amber ? const Color(0xFFFFF4E5) : CocoColors.surface2, borderRadius: BorderRadius.circular(CocoRadius.badge)),
+            decoration: BoxDecoration(color: amber ? CocoColors.warningLight : CocoColors.surface2, borderRadius: BorderRadius.circular(CocoRadius.badge)),
             child: Text('$count', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400)),
           ),
         ]),
@@ -144,13 +144,13 @@ class _UnreadCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF8EE),
+          color: CocoColors.warningLight,
           borderRadius: BorderRadius.circular(CocoRadius.surface),
-          border: Border.all(color: const Color(0xFFF5C27A)),
+          border: Border.all(color: CocoColors.warningBorder),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const Icon(LucideIcons.textSelect, size: 18, color: Color(0xFFB45309)),
+            const Icon(LucideIcons.textSelect, size: 18, color: CocoColors.warning),
             const SizedBox(width: 8),
             Expanded(child: Text(unread.sender, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400))),
             Text(_time(unread.receivedAt), style: const TextStyle(fontSize: 12, color: CocoColors.muted)),
@@ -177,9 +177,9 @@ class _ReceiptCard extends StatelessWidget {
     final r = receipt;
     final (label, color, icon) = switch (r.state) {
       ReceiptState.matched => (r.orderNumber.isEmpty ? 'تم التأكيد للطلب' : 'تم التأكيد للطلب ${r.orderNumber}', CocoColors.brand, LucideIcons.circleCheck),
-      ReceiptState.sent when r.suspect => ('مصدر الرسالة غير مؤكد، يُراجع الطلب يدويًا', const Color(0xFFB45309), LucideIcons.shieldAlert),
-      ReceiptState.sent => ('أُرسل، ينتظر طلبًا مطابقًا', const Color(0xFF2563EB), LucideIcons.clock),
-      ReceiptState.waiting => (r.error.isEmpty ? 'في انتظار الاتصال' : r.error, const Color(0xFFB45309), LucideIcons.wifiOff),
+      ReceiptState.sent when r.suspect => ('مصدر الرسالة غير مؤكد، يُراجع الطلب يدويًا', CocoColors.warning, LucideIcons.shieldAlert),
+      ReceiptState.sent => ('أُرسل، ينتظر طلبًا مطابقًا', CocoColors.info, LucideIcons.clock),
+      ReceiptState.waiting => (r.error.isEmpty ? 'في انتظار الاتصال' : r.error, CocoColors.warning, LucideIcons.wifiOff),
       ReceiptState.failed => (r.error.isEmpty ? 'رفضه الخادم' : r.error, CocoColors.danger, LucideIcons.circleX),
     };
     return Container(

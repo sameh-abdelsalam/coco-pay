@@ -47,13 +47,13 @@ class _OfflineBannerState extends State<OfflineBanner> {
             : Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                color: const Color(0xFFFFF4E5),
+                color: CocoColors.warningLight,
                 child: const Row(children: [
-                  Icon(LucideIcons.wifiOff, size: 18, color: Color(0xFFB45309)),
+                  Icon(LucideIcons.wifiOff, size: 18, color: CocoColors.warning),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text('لا يوجد اتصال بالإنترنت. تُحفظ رسائل التحويلات وتُرسل عند عودة الاتصال.',
-                        style: TextStyle(fontSize: 13, color: Color(0xFF7C3A06), height: 1.5)),
+                        style: TextStyle(fontSize: 13, color: CocoColors.warning, height: 1.5)),
                   ),
                 ]),
               ),

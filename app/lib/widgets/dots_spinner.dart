@@ -2,10 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/coco_theme.dart';
+
 /// Dots on a circle lighting up in turn: the one loading indicator of the platform (the dashboard's
 /// DotsSpinner). Never a spinning icon.
 class DotsSpinner extends StatefulWidget {
-  const DotsSpinner({super.key, this.size = 20, this.color = Colors.white});
+  const DotsSpinner({super.key, this.size = 20, this.color = CocoColors.onBrand});
   final double size;
   final Color color;
 

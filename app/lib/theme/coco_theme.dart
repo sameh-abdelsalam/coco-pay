@@ -1,25 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// The platform's colors, radii and font (CLAUDE.md section 3), so the app looks like the dashboard.
+/// The look of the CoCo Orders intro site (owner, 2027-01-01): near-black page with a lime glow, dark
+/// surfaces, lime accents with dark text on them.
 abstract final class CocoColors {
-  static const page = Color(0xFFE9EDF2);
-  static const surface = Color(0xFFFFFFFF);
-  static const surface2 = Color(0xFFF1F4F7);
-  static const border = Color(0xFFC5CED9);
-  static const borderStrong = Color(0xFFAAB6C5);
-  static const text = Color(0xFF17212F);
-  static const text2 = Color(0xFF526174);
-  static const muted = Color(0xFF68778A);
-  static const brand = Color(0xFF00A844);
-  static const brandHover = Color(0xFF008F3A);
-  static const brandLight = Color(0xFFE5F5EB);
-  static const brandLightText = Color(0xFF007E33);
-  static const danger = Color(0xFFE11D48);
+  static const page = Color(0xFF0C0C0C);
+  static const surface = Color(0xFF161616);
+  static const surface2 = Color(0xFF242424);
+  static const border = Color(0x1FFFFFFF);
+  static const borderStrong = Color(0x38FFFFFF);
+  static const text = Color(0xFFF2F2F2);
+  static const text2 = Color(0xFFBDBDBD);
+  static const muted = Color(0xFF8A8A8A);
+  static const brand = Color(0xFFC6F432);
+  static const brandLight = Color(0x29C6F432);
+  static const brandLightText = brand;
+
+  /// Text and icons on a filled lime, red or blue.
+  static const onBrand = page;
+  static const danger = Color(0xFFFB7185);
+  static const dangerLight = Color(0x24FB7185);
+  static const warning = Color(0xFFFBBF24);
+  static const warningLight = Color(0x24FBBF24);
+  static const warningBorder = Color(0x66FBBF24);
+  static const info = Color(0xFF60A5FA);
 }
 
-/// Radius tokens, same names and values as the RADIUS SYSTEM in the dashboard's index.css.
-/// Every corner 7 like the dashboard (owner, 2026-12-14).
+/// The page background: the site's lime glow from the top corner.
+const cocoGlow = BoxDecoration(
+  gradient: RadialGradient(center: Alignment(0.7, -1.2), radius: 1.2, colors: [Color(0xFF333D14), CocoColors.page], stops: [0, 0.7]),
+);
+
+/// Radius tokens, every corner 7 like the site (owner, 2026-12-14).
 abstract final class CocoRadius {
   static const surface = 7.0;
   static const container = 7.0;
@@ -36,7 +48,7 @@ abstract final class CocoMotion {
   static const curve = Curves.easeOutCubic;
 }
 
-/// CoCo Orders' one font (owner, 2026-12-03): Thmanyah Sans, Arabic, Latin letters and digits, weights 300 to 900.
+/// The one font, Thmanyah Sans: Regular 400 for text, Medium 500 for titles and buttons.
 const cocoFont = 'Thmanyah Sans';
 const cocoFontFallback = <String>[];
 
@@ -48,9 +60,11 @@ ThemeData cocoTheme() {
     useMaterial3: true,
     fontFamily: cocoFont,
     fontFamilyFallback: cocoFontFallback,
-    scaffoldBackgroundColor: CocoColors.page,
+    scaffoldBackgroundColor: Colors.transparent, // cocoGlow is behind every page
     colorScheme: ColorScheme.fromSeed(
       seedColor: CocoColors.brand,
+      brightness: Brightness.dark,
+      onPrimary: CocoColors.onBrand,
       primary: CocoColors.brand,
       surface: CocoColors.surface,
       onSurface: CocoColors.text,
@@ -71,24 +85,24 @@ ThemeData cocoTheme() {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: CocoColors.brand,
-        foregroundColor: Colors.white,
+        foregroundColor: CocoColors.onBrand,
         disabledBackgroundColor: CocoColors.brand.withOpacity(0.6),
-        disabledForegroundColor: Colors.white,
+        disabledForegroundColor: CocoColors.onBrand,
         minimumSize: const Size.fromHeight(50),
         shape: RoundedRectangleBorder(borderRadius: control),
-        textStyle: const TextStyle(fontFamily: cocoFont, fontFamilyFallback: cocoFontFallback, fontSize: 16, fontWeight: FontWeight.w400),
+        textStyle: const TextStyle(fontFamily: cocoFont, fontFamilyFallback: cocoFontFallback, fontSize: 16, fontWeight: FontWeight.w500),
       ),
     ),
-    appBarTheme: const AppBarTheme(systemOverlayStyle: SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.dark)),
+    appBarTheme: const AppBarTheme(systemOverlayStyle: SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light)),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: CocoColors.surface,
-      modalBarrierColor: Color(0x8017212F),
+      modalBarrierColor: Color(0xB3000000),
       showDragHandle: false,
     ),
   );
 }
 
-/// A white card with the platform border, like the dashboard's surfaces.
+/// A dark card with a thin border, like the site's.
 class CocoCard extends StatelessWidget {
   const CocoCard({super.key, required this.child, this.padding = const EdgeInsets.all(18)});
   final Widget child;
