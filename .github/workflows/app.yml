@@ -41,3 +41,47 @@ jobs:
           name: coco-pay-debug-apk
           path: app/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 14
+
+  # The installed app on an Android phone (emulator) with real SMS and the real server.
+  phone:
+    name: On an Android phone
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 20
+    env:
+      ADMIN_KEY: ci-only-admin-key-ci-only-admin-key
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: server/go.mod, cache-dependency-path: server/go.sum }
+      - uses: actions/download-artifact@v4
+        with: { name: coco-pay-debug-apk }
+      - name: Start the server
+        env:
+          DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+          SECRET_KEY: ci-only-secret-key-ci-only-secret-key
+          PUBLIC_URL: http://localhost:8080
+        run: |
+          (cd server && go build -o /tmp/coco-pay .)
+          nohup /tmp/coco-pay > /tmp/coco-pay.log 2>&1 &
+          curl -sf --retry 20 --retry-connrefused --retry-delay 1 localhost:8080/healthz
+      - name: Let the emulator use the machine's own processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install app-debug.apk
+            node app/test/phone.mjs || (adb logcat -d | grep -iE "coco|flutter|AndroidRuntime" | tail -60; tail -20 /tmp/coco-pay.log; exit 1)
