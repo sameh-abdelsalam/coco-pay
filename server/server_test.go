@@ -191,6 +191,16 @@ func TestConfirmedByHandUsesItsTransfer(t *testing.T) {
 	r.status(b, "pending")
 }
 
+// The customer paid right after ordering and opened the page an hour later.
+func TestPaidBeforeThePageWasMade(t *testing.T) {
+	r := start(t)
+	r.ok("POST", "/v1/device/transfers", r.dev, r.message("early", 50000, time.Now().Add(-50*time.Minute), "4561"))
+	p := r.ok("POST", "/v1/payments", r.key, map[string]any{"reference": "a", "amount": 50000, "since": time.Now().Add(-time.Hour),
+		"accounts": []any{map[string]any{"type": "wallet", "value": "01000000000"}}})
+	r.ok("POST", "/v1/payments/"+p["id"].(string)+"/claim", r.key, map[string]any{"last4": "4561"})
+	r.status(p["id"].(string), "paid")
+}
+
 func TestWhatDoesNotMatch(t *testing.T) {
 	r := start(t)
 	a, page := r.payment("a", 50000)
@@ -311,6 +321,7 @@ func TestStoreIsTold(t *testing.T) {
 		}
 		t.Fatalf("%s was not sent", want)
 	}
+	take("device.changed")
 	a, page := r.payment("a", 50000)
 	r.ok("POST", page+"/claim", "", map[string]any{"last4": "4561"})
 	r.exec(`UPDATE payments SET deadline = NOW() - INTERVAL '1 second' WHERE id = $1`, a)

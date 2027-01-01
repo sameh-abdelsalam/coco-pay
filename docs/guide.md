@@ -73,6 +73,7 @@ Send the customer to `pay_url`.
 
 - `amount` is in piasters: 50000 is 500 pounds.
 - `accounts`: `type` is `wallet`, `instapay` or `bank`.
+- `since` is when the order was made, if that was earlier: money from before it never pays it.
 - `label` is what the customer sees instead of `reference`. `valid_for` is how many seconds the link works, a day when
   left out.
 - The same `reference` again changes the payment (a new amount), and never a paid one.
@@ -88,6 +89,7 @@ The server sends a POST to `webhook_url`:
 |---|---|---|
 | `payment.paid` | the payment is confirmed | the payment |
 | `payment.failed` | the countdown ended | the payment |
+| `device.changed` | a phone was linked, removed, or reports something else | the phone |
 | `device.silent` | a phone said nothing for 3 hours: messages may not be read | the phone |
 
 Answer with a 2xx status within 10 seconds. Anything else is tried again for three days, so the same message (`id`) may

@@ -73,6 +73,7 @@ curl -X POST https://pay.example.com/v1/payments -H "Authorization: Bearer $KEY"
 
 - `amount` بالقروش: 50000 تساوي 500 جنيه.
 - `accounts`: النوع `wallet` محفظة، أو `instapay` انستا باي، أو `bank` حساب بنكي.
+- `since` وقت الطلب إن كان أقدم: المبلغ الذي وصل قبله لا يؤكده أبدًا.
 - `label` ما يراه العميل بدل `reference`. و`valid_for` مدة عمل الرابط بالثواني، وإن تُرك فهي يوم.
 - تكرار `reference` نفسه يعدّل الدفعة (مبلغ جديد)، ولا يغيّر دفعة مدفوعة أبدًا.
 
@@ -87,6 +88,7 @@ curl -X POST https://pay.example.com/v1/payments -H "Authorization: Bearer $KEY"
 |---|---|---|
 | `payment.paid` | تأكدت الدفعة | الدفعة |
 | `payment.failed` | انتهى العداد | الدفعة |
+| `device.changed` | رُبط هاتف أو أُوقف أو تغيّرت حالته | الهاتف |
 | `device.silent` | هاتف لم يتصل منذ 3 ساعات، وقد تكون القراءة متوقفة | الهاتف |
 
 رد بحالة 2xx خلال 10 ثوانٍ. غير ذلك تُعاد المحاولة لمدة ثلاثة أيام، فقد تصل الرسالة نفسها (`id`) مرتين، وقد يختلف
