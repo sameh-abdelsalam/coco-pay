@@ -79,6 +79,7 @@ jobs:
       matrix:
         include:
           - { trial: linked, apk: app-debug.apk, script: phone.mjs }
+          - { trial: linked on Android 16, apk: app-debug.apk, script: phone.mjs, api: 36, target: google_apis }
           - { trial: every part, apk: app-x86_64-release.apk, script: walk.mjs }
           - { trial: small phone, apk: app-debug.apk, script: walk.mjs, small: "1" }
     runs-on: ubuntu-latest
@@ -113,8 +114,8 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: default # without Google's apps: lighter, its home screen does not hang
+          api-level: ${{ matrix.api || 34 }}
+          target: ${{ matrix.target || 'default' }} # without Google's apps: lighter, its home screen does not hang
           arch: x86_64
           profile: pixel_6
           disable-animations: true
@@ -128,7 +129,7 @@ jobs:
       - uses: actions/upload-artifact@v4 # the screen where it stopped; the film of the walk
         if: always()
         with:
-          name: trial-${{ matrix.script }}-${{ matrix.small }}
+          name: trial-${{ matrix.script }}-${{ matrix.small }}-${{ matrix.api }}
           path: |
             failed.png
             walk.mp4
