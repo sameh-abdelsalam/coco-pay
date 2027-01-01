@@ -1,14 +1,14 @@
 # CoCo Pay app
 
-Flutter, Android 8 and later. It started as the app of CoCo Orders and is being changed to work with
-any CoCo Pay server (see `../PLAN.md`).
+Flutter, Android 8 and later. iPhone is not supported: it lets no app read SMS.
 
-- `lib/reader/message.dart`: reads the amount and the last 4 digits from any wallet or bank message.
-  For now it only tells the running reader which messages to drop in silence (balances, codes, offers,
-  money out); reading the receipts with it comes in stage 3.
-- Until stage 3 the app still signs in to CoCo Orders, and reads with marked templates, chosen SIMs
-  and notifications.
-- iPhone is not supported: it lets no app read SMS.
+- `lib/link/`: linking the phone to a store with a one-time code (QR, or the dashboard's button).
+- `lib/reader/message.dart`: finds the amount and the last 4 digits in any wallet or bank message.
+- `lib/reader/background.dart`: reads the chosen senders' messages all the time and sends what it found.
+- `lib/setup/`: permissions and the trusted senders.
+- `android/.../CocoService.kt`, `SmsReceiver.kt`: the always-on service and the SMS queue.
+
+The message itself never leaves the phone: only the amount, the last 4 digits, the sender's name and the time.
 
 ```
 flutter analyze

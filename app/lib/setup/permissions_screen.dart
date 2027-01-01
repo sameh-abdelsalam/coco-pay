@@ -3,12 +3,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart' show openAppSettings;
 
 import '../theme/coco_theme.dart';
+import '../widgets/app_header.dart';
 import '../widgets/appear.dart';
 import '../widgets/coco_route.dart';
 import '../widgets/list_row.dart';
 import 'permissions.dart';
 
-/// The permissions page (owner, 2026-11-26): opens right after sign-in and from the home card's
+/// The permissions page (owner, 2026-11-26): opens right after linking and from the home card's
 /// button. Each permission shows its state with an icon (green check or amber alert), why it is
 /// needed, and a button to grant it. States are checked again when the app returns to the front.
 Future<void> openPermissionsScreen(BuildContext context, PermissionsState perms) =>
@@ -46,14 +47,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
     final perms = widget.perms;
     return Scaffold(
       body: Column(children: [
-        Container(
-          padding: EdgeInsets.fromLTRB(8, MediaQuery.viewPaddingOf(context).top + 8, 16, 10),
-          decoration: const BoxDecoration(color: CocoColors.surface, border: Border(bottom: BorderSide(color: CocoColors.border))),
-          child: Row(children: [
-            IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.arrowRight, color: CocoColors.text)),
-            const Text('الصلاحيات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w400)),
-          ]),
-        ),
+        const ScreenBar(title: 'الصلاحيات'),
         Expanded(
           child: ListenableBuilder(
             listenable: perms,
@@ -65,10 +59,10 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
                       ? 'يستطيع التطبيق قراءة رسائل الاستلام وتأكيد التحويلات.'
                       : 'امنح الصلاحيات الناقصة ليعمل التأكيد التلقائي. لا يقرأ التطبيق إلا ما يخص التحويلات.',
                 ),
-                for (final p in permList) _PermCard(info: p, granted: perms.granted[p.id] ?? false, onGrant: () => perms.request(p.id)),
+                for (final p in PermId.values) _PermCard(info: p, granted: perms.granted[p] ?? false, onGrant: () => perms.request(p)),
                 const SizedBox(height: 6),
-                // Android closes notification access for an app installed from a file until it is
-                // allowed on the app's own page; Xiaomi, Oppo, Huawei... keep auto-start there too.
+                // Android closes reading SMS for an app installed from a file until it is allowed on the
+                // app's own page; Xiaomi, Oppo, Huawei... keep auto-start there too.
                 const Text(
                   'إذا رفض الهاتف صلاحية أو أوقف التطبيق بعد إغلاقه، افتح صفحة التطبيق في إعدادات الهاتف: من القائمة أعلى الصفحة اختر «السماح بالإعدادات المحظورة»، وفعّل «التشغيل التلقائي» إن وُجد.',
                   style: TextStyle(fontSize: 13, color: CocoColors.text2, height: 1.6),
@@ -90,7 +84,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> with WidgetsBindi
 
 class _PermCard extends StatelessWidget {
   const _PermCard({required this.info, required this.granted, required this.onGrant});
-  final PermInfo info;
+  final PermId info;
   final bool granted;
   final VoidCallback onGrant;
 

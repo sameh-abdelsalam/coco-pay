@@ -19,12 +19,10 @@ class BrandName extends StatelessWidget {
       );
 }
 
-/// The top header of the signed-in app: search on the right, the platform name in the middle and
-/// the notifications bell on the left.
+/// The top header of the linked app: search on the right and the logo in the middle.
 class AppHeader extends StatelessWidget {
-  const AppHeader({super.key, required this.onSearch, required this.onNotifications});
+  const AppHeader({super.key, required this.onSearch});
   final VoidCallback onSearch;
-  final VoidCallback onNotifications;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -33,7 +31,23 @@ class AppHeader extends StatelessWidget {
         child: Row(children: [
           _HeaderButton(icon: LucideIcons.search, label: 'بحث', onTap: onSearch),
           const Expanded(child: BrandName()),
-          _HeaderButton(icon: LucideIcons.bell, label: 'الإشعارات', onTap: onNotifications),
+          const SizedBox(width: 46),
+        ]),
+      );
+}
+
+/// The top bar of a page opened over the app: back, and the page's name.
+class ScreenBar extends StatelessWidget {
+  const ScreenBar({super.key, required this.title});
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: EdgeInsets.fromLTRB(8, MediaQuery.viewPaddingOf(context).top + 8, 16, 10),
+        decoration: const BoxDecoration(color: CocoColors.surface, border: Border(bottom: BorderSide(color: CocoColors.border))),
+        child: Row(children: [
+          IconButton(tooltip: 'رجوع', onPressed: () => Navigator.of(context).pop(), icon: const Icon(LucideIcons.arrowRight, color: CocoColors.text)),
+          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w400)),
         ]),
       );
 }

@@ -3,21 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import 'auth/session.dart';
+import 'link/link_screen.dart';
+import 'link/session.dart';
 import 'onboarding/intro_screen.dart';
 import 'reader/background.dart';
 import 'setup/permissions_screen.dart';
 import 'screens/home_screen.dart';
-import 'screens/login_screen.dart';
 import 'screens/settings_screen.dart';
-import 'reader/receipts.dart';
 import 'screens/transfers_screen.dart';
 import 'theme/coco_theme.dart';
 import 'widgets/dots_spinner.dart';
 import 'widgets/app_header.dart';
 import 'widgets/appear.dart';
 import 'widgets/floating_nav.dart';
-import 'widgets/coco_sheet.dart';
 import 'widgets/offline_banner.dart';
 
 /// CoCo Pay: reads wallet receipts on the merchant's phone and confirms transfers automatically.
@@ -50,14 +48,56 @@ class CocoPayApp extends StatefulWidget {
   State<CocoPayApp> createState() => _CocoPayAppState();
 }
 
-class _CocoPayAppState extends State<CocoPayApp> {
+class _CocoPayAppState extends State<CocoPayApp> with WidgetsBindingObserver {
   late bool _intro = widget.showIntro;
+  final _nav = GlobalKey<NavigatorState>();
+  bool _linking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.session.addListener(_openLink);
+  }
+
+  @override
+  void dispose() {
+    widget.session.removeListener(_openLink);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    _openLink();
+    widget.session.check();
+  }
+
+  /// The dashboard's «ربط هذا الهاتف» button opened the app with a linking code (MainActivity.kt).
+  Future<void> _openLink() async {
+    if (_linking || widget.session.restoring) return;
+    _linking = true;
+    try {
+      final code = PairCode.parse(await const MethodChannel('coco/device').invokeMethod<String>('takeLink') ?? '');
+      if (code == null || !mounted) return;
+      setState(() => _intro = false);
+      await WidgetsBinding.instance.endOfFrame;
+      final context = _nav.currentContext;
+      if (context != null && context.mounted) await confirmLink(context, widget.session, code);
+    } on MissingPluginException {
+      // not Android
+    } finally {
+      _linking = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
     return MaterialApp(
       title: 'CoCo Pay',
+      navigatorKey: _nav,
       debugShowCheckedModeBanner: false,
       theme: cocoTheme(),
       builder: (_, child) => DecoratedBox(decoration: cocoGlow, child: child),
@@ -73,10 +113,10 @@ class _CocoPayAppState extends State<CocoPayApp> {
             (screen, key) = (IntroScreen(onDone: () => setState(() => _intro = false)), 'intro');
           } else if (session.restoring) {
             (screen, key) = (const Scaffold(body: Center(child: DotsSpinner(size: 34, color: CocoColors.brand))), 'wait');
-          } else if (session.signedIn) {
+          } else if (session.link != null) {
             (screen, key) = (AppShell(session: session), 'app');
           } else {
-            (screen, key) = (LoginScreen(session: session), 'login');
+            (screen, key) = (LinkScreen(session: session), 'link');
           }
           return SmoothSwitcher(switchKey: key, child: screen);
         },
@@ -85,7 +125,7 @@ class _CocoPayAppState extends State<CocoPayApp> {
   }
 }
 
-/// The signed-in app: three tabs under the floating bottom bar.
+/// The linked app: three tabs under the floating bottom bar.
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.session});
   final Session session;
@@ -107,9 +147,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     WidgetsBinding.instance.addObserver(this);
     final s = widget.session;
     s.perms.refresh();
-    // Right after a sign-in the permissions page opens once (owner, 2026-11-26).
-    if (s.freshSignIn) {
-      s.freshSignIn = false;
+    // Right after linking the permissions page opens once (owner, 2026-11-26).
+    if (s.justLinked) {
+      s.justLinked = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) openPermissionsScreen(context, s.perms);
       });
@@ -128,26 +168,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     if (state == AppLifecycleState.resumed) widget.session.perms.refresh();
   }
 
-  /// The bell: what this phone did today and what waits for the merchant.
-  Future<void> _news() async {
-    final log = await ReceiptLog.load();
-    if (!mounted) return;
-    final confirmed = log.receipts.where((r) => r.state == ReceiptState.matched && DateUtils.isSameDay(r.receivedAt.toLocal(), DateTime.now())).length;
-    final review = log.receipts.where((r) => r.state == ReceiptState.failed || (r.state == ReceiptState.sent && r.suspect)).length;
-    final lines = [
-      if (log.unread.isNotEmpty) 'رسائل تحتاج تحديد المبلغ ورقم العملية: ${log.unread.length}',
-      if (review > 0) 'تحويلات تحتاج مراجعة: $review',
-      if (confirmed > 0) 'تحويلات أكدت طلبات اليوم: $confirmed',
-    ];
-    final open = await showCocoSheet<bool>(
-      context,
-      lines.isEmpty
-          ? const CocoSheet(tone: SheetTone.info, icon: LucideIcons.bellOff, title: 'لا توجد إشعارات', message: 'تظهر هنا التحويلات المؤكدة والرسائل التي تحتاج تحديد النصوص.', action: 'حسنًا')
-          : CocoSheet(tone: SheetTone.info, icon: LucideIcons.bell, title: 'الإشعارات', message: lines.join('\n'), action: 'عرض التحويلات', secondary: 'إغلاق'),
-    );
-    if (open == true && lines.isNotEmpty && mounted) setState(() => _tab = 1);
-  }
-
   static const _items = [
     NavItem(LucideIcons.house, 'الرئيسية'),
     NavItem(LucideIcons.arrowLeftRight, 'التحويلات'),
@@ -156,17 +176,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
 
   @override
   Widget build(BuildContext context) {
-    final pages = [HomeScreen(session: widget.session), TransfersScreen(setup: widget.session.setup, searching: _searching), SettingsScreen(session: widget.session)];
+    final pages = [HomeScreen(session: widget.session), TransfersScreen(searching: _searching), SettingsScreen(session: widget.session)];
     return Scaffold(
       extendBody: true,
-      // The white header reaches under the status bar; it keeps its own top padding.
+      // The header reaches under the status bar; it keeps its own top padding.
       body: Column(children: [
           AppHeader(
             onSearch: () => setState(() {
               _searching = _tab != 1 || !_searching;
               _tab = 1;
             }),
-            onNotifications: _news,
           ),
           const OfflineBanner(),
           Expanded(child: FadeTransition(opacity: CurvedAnimation(parent: _fade, curve: CocoMotion.curve), child: IndexedStack(index: _tab, children: pages))),

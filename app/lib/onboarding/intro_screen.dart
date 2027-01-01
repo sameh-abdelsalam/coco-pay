@@ -22,9 +22,9 @@ class _Page {
 
 const _pages = [
   _Page('assets/illustrations/intro_1.svg', 'استغنى عن بوابات الدفع', 'العميل يحوّل على محفظتك على طول، من غير عمولة.'),
-  _Page('assets/illustrations/intro_2.svg', 'التطبيق بيقرا رسالة التحويل', 'المبلغ ورقم العملية بيتسجلوا لوحدهم.'),
+  _Page('assets/illustrations/intro_2.svg', 'التطبيق بيقرا رسالة التحويل', 'بياخد المبلغ وآخر أرقام العملية لوحده.'),
   _Page('assets/illustrations/intro_3.svg', 'الطلب يتأكد في ساعتها', 'من غير سكرين شوت ولا مراجعة بإيدك.'),
-  _Page('assets/illustrations/intro_4.svg', 'بياناتك في أمان', 'التطبيق بيقرا رسايل المحفظة بس، ومحدش غيرك يقدر يدخل على متجرك.'),
+  _Page('assets/illustrations/intro_4.svg', 'بياناتك في أمان', 'التطبيق بيقرا رسايل المحافظ والبنوك اللي تختارها بس، ونص الرسالة مبيخرجش من هاتفك.'),
 ];
 
 const _hideKey = 'coco_intro_hidden';
