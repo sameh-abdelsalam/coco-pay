@@ -50,6 +50,19 @@ func loadConfig() (config, error) {
 	return c, nil
 }
 
+// openPool: a store's requests wait for each other on its row, each holding a connection, so the
+// library's own few (one a processor) would let one busy store stop the others.
+func openPool(ctx context.Context, url string) (*pgxpool.Pool, error) {
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return nil, err
+	}
+	if !strings.Contains(url, "pool_max_conns") {
+		cfg.MaxConns = 20
+	}
+	return pgxpool.NewWithConfig(ctx, cfg)
+}
+
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 	cfg, err := loadConfig()
@@ -59,7 +72,7 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	pool, err := pgxpool.New(ctx, cfg.databaseURL)
+	pool, err := openPool(ctx, cfg.databaseURL)
 	if err == nil {
 		err = migrate(ctx, pool)
 	}
