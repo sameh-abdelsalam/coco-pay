@@ -38,9 +38,11 @@ class Reader {
   final Future<ApiClient?> Function() _client;
 
   /// A customer's payment page lasts 10 minutes, so what the server did not take is sent again soon,
-  /// not at the next 15 minute check-in.
+  /// not at the next 15 minute check-in: after 30 seconds, then twice as long each time up to 4 minutes
+  /// (a long cut costs the battery little, and the internet coming back wakes the reader at once).
   final Duration retryAfter;
   Timer? _retry;
+  int _tries = 0;
   bool _busy = false;
   bool _again = false;
 
@@ -97,7 +99,12 @@ class Reader {
     final stopped = await send(log);
     await log.save();
     _retry?.cancel();
-    if (stopped != null && stopped.code != 'unauthorized' && log.receipts.any((r) => r.state == ReceiptState.waiting)) _retry = Timer(retryAfter, run);
+    if (stopped != null && stopped.code != 'unauthorized' && log.receipts.any((r) => r.state == ReceiptState.waiting)) {
+      _retry = Timer(retryAfter * (1 << _tries), run);
+      if (_tries < 3) _tries++;
+    } else {
+      _tries = 0;
+    }
     await _status(log, stopped);
   }
 

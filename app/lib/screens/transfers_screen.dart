@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -8,6 +6,7 @@ import '../language.dart';
 import '../reader/receipts.dart';
 import '../theme/coco_theme.dart';
 import '../widgets/list_row.dart';
+import '../widgets/live_log.dart';
 
 /// Transfers read on this phone and where each stands (written by the background reader), to look one
 /// up when a customer asks. Refreshed every few seconds while open.
@@ -21,36 +20,14 @@ class TransfersScreen extends StatefulWidget {
   State<TransfersScreen> createState() => _TransfersScreenState();
 }
 
-class _TransfersScreenState extends State<TransfersScreen> {
+class _TransfersScreenState extends State<TransfersScreen> with LiveLog {
   static const _device = MethodChannel('coco/device');
-  ReceiptLog? _log;
-  Timer? _timer;
   String _query = '';
 
   @override
   void didUpdateWidget(TransfersScreen old) {
     super.didUpdateWidget(old);
     if (!widget.searching) _query = ''; // a closed box never hides transfers
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _load());
-    ReceiptLog.saved.addListener(_load);
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    ReceiptLog.saved.removeListener(_load);
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    final log = await ReceiptLog.load();
-    if (mounted) setState(() => _log = log);
   }
 
   Future<void> _kick() async {
@@ -61,14 +38,14 @@ class _TransfersScreenState extends State<TransfersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final log = _log;
+    final log = this.log;
     final found = findReceipts(log?.receipts ?? const [], _query);
     return RefreshIndicator(
       color: CocoColors.brand,
       onRefresh: () async {
         await _kick();
         await Future<void>.delayed(const Duration(milliseconds: 600));
-        await _load();
+        await loadLog();
       },
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 120), children: [
         if (widget.searching) ...[

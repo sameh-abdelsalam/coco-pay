@@ -46,7 +46,7 @@ func start(t *testing.T) *rig {
 	if err := migrate(context.Background(), pool); err != nil {
 		t.Fatal(err)
 	}
-	r := &rig{T: t, hook: make(chan hookCall, 10)}
+	r := &rig{T: t, hook: make(chan hookCall, 100)}
 	r.s = newServer(config{adminKey: testAdmin, secretKey: "test-secret-key-test-secret-key-32", publicURL: "https://pay.example.com"}, pool)
 	web := httptest.NewServer(r.s.routes())
 	t.Cleanup(web.Close)
@@ -335,4 +335,13 @@ func TestStoreIsTold(t *testing.T) {
 		t.Fatal(err)
 	}
 	take("device.silent")
+
+	// A busy moment: everything due goes in one round, not 20 every 2 seconds.
+	r.exec(`INSERT INTO events (store_id, type, object_id) SELECT $1, 'payment.paid', $2 FROM generate_series(1, 45)`, r.id, a)
+	if err := r.s.sendEvents(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(r.hook); n < 45 {
+		t.Fatalf("%d of 45 messages sent", n)
+	}
 }

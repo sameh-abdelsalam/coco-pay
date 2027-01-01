@@ -117,6 +117,9 @@ func (s *server) sendEvents(ctx context.Context) error {
 		})
 	}
 	all.Wait()
+	if len(due) == 20 { // more may be due: a busy hour must not wait for the next tick
+		return s.sendEvents(ctx)
+	}
 	return nil
 }
 

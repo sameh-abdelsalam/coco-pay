@@ -67,6 +67,28 @@ void main() {
     expect((r.amountPiasters, r.state), (30000, ReceiptState.matched));
   });
 
+  // The service keeps the app alive all day, so a page nobody sees must not keep reading.
+  testWidgets('behind other apps the pages read nothing, and read again when they show', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    mockPhone({'coco_link': '{"server":"$demoServer","key":"trial","store":""}'});
+    await open(tester);
+    final states = [AppLifecycleState.resumed, AppLifecycleState.inactive, AppLifecycleState.hidden];
+    for (final s in states) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    final r = Receipt(id: 'a', sender: 'VF-Cash', amountPiasters: 10000, last4: const ['1234'], receivedAt: DateTime.now(), state: ReceiptState.sent);
+    await (await SharedPreferences.getInstance()).setString('coco_transfers', jsonEncode([r.toJson()]));
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump();
+    expect(find.text('كل التحويلات المقروءة (0)'), findsOneWidget);
+    for (final s in states.reversed.skip(1)) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('كل التحويلات المقروءة (1)'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
   testWidgets('the report counts whole days: today, 7 days and 30', (tester) async {
     final now = DateTime.now();
     Receipt r(int daysAgo) => Receipt(

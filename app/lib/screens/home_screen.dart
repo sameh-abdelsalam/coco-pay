@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -12,6 +10,7 @@ import '../theme/coco_theme.dart';
 import '../reader/receipts.dart';
 import '../widgets/coco_sheet.dart';
 import '../widgets/list_row.dart';
+import '../widgets/live_log.dart';
 
 /// The home screen: whether automatic confirmation runs on this phone, and the steps to turn it on.
 class HomeScreen extends StatelessWidget {
@@ -165,36 +164,14 @@ class _ReportCard extends StatefulWidget {
   State<_ReportCard> createState() => _ReportCardState();
 }
 
-class _ReportCardState extends State<_ReportCard> {
-  ReceiptLog? _log;
-  Timer? _timer;
+class _ReportCardState extends State<_ReportCard> with LiveLog {
   int _days = 1;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-    // Read again like the transfers page, so a match made while the page is open shows.
-    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _load());
-    ReceiptLog.saved.addListener(_load);
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    ReceiptLog.saved.removeListener(_load);
-    super.dispose();
-  }
-
-  void _load() => ReceiptLog.load().then((l) {
-        if (mounted) setState(() => _log = l);
-      });
 
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final from = DateTime(now.year, now.month, now.day - _days + 1); // whole days, today included
-    final read = (_log?.receipts ?? const <Receipt>[]).where((r) => !r.receivedAt.isBefore(from) && r.state != ReceiptState.unclear).toList();
+    final read = (log?.receipts ?? const <Receipt>[]).where((r) => !r.receivedAt.isBefore(from) && r.state != ReceiptState.unclear).toList();
     final confirmed = read.where((r) => r.state == ReceiptState.matched).toList();
     int sum(List<Receipt> l) => l.fold(0, (s, r) => s + r.amountPiasters);
     return CocoCard(
