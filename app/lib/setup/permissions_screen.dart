@@ -26,8 +26,8 @@ Future<bool> agreeToReadMessages(BuildContext context) async =>
         tone: SheetTone.info,
         icon: LucideIcons.messageSquare,
         title: tr('قراءة رسائل الاستلام', 'Reading receipt messages'),
-        message: tr('يقرأ كوكو باي رسائل SMS الواردة من المحافظ والبنوك التي تختارها، ليؤكد طلبات متجرك تلقائيًا، حتى عندما يكون التطبيق مغلقًا أو غير مستخدم.\n\n', "CoCo Pay reads the SMS messages received from the wallets and banks you choose, to confirm your store's orders automatically, even when the app is closed or not in use.\n\n")
-            tr('يرسل إلى متجرك المرتبط فقط: المبلغ، وآخر 4 أرقام من رقم العملية، واسم المرسل، ووقت الرسالة. لا يخرج نص الرسالة من هاتفك.\n\n', "It sends to your linked store only: the amount, the last 4 digits of the transaction number, the sender's name and the time. A message's text never leaves your phone.\n\n")
+        message: tr('يقرأ كوكو باي رسائل SMS الواردة من المحافظ والبنوك التي تختارها، ليؤكد طلبات متجرك تلقائيًا، حتى عندما يكون التطبيق مغلقًا أو غير مستخدم.\n\n', "CoCo Pay reads the SMS messages received from the wallets and banks you choose, to confirm your store's orders automatically, even when the app is closed or not in use.\n\n") +
+            tr('يرسل إلى متجرك المرتبط فقط: المبلغ، وآخر 4 أرقام من رقم العملية، واسم المرسل، ووقت الرسالة. لا يخرج نص الرسالة من هاتفك.\n\n', "It sends to your linked store only: the amount, the last 4 digits of the transaction number, the sender's name and the time. A message's text never leaves your phone.\n\n") +
             tr('يعرض لك أسماء المرسلين في هاتفك لتختار منهم، ولا يحفظ رسائل غير المختارين ولا يرسلها.', 'It shows the senders on your phone so you can choose. Messages from anyone else are never kept or sent.'),
         action: tr('موافق', 'I agree'),
         secondary: tr('لا أوافق', 'I do not agree'),
