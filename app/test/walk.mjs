@@ -88,7 +88,7 @@ await tap('Permissions');
 await sees('Permissions needed');
 await tap(/^Allow$/); // the last one: notifications
 await sees('send you notifications');
-await touch(/^Allow$/);
+await touch(/^allow$/i); // the phone writes it in capitals
 await until('notifications allowed', 20, () => granted('POST_NOTIFICATIONS'));
 await tap(/^Allow$/);
 await sees('Reading receipt messages');
@@ -99,7 +99,7 @@ assert.ok(!granted('READ_SMS'));
 await tap(/^Allow$/);
 await tap('I agree');
 await sees(/view SMS messages/);
-await touch(/^Allow$/);
+await touch(/^allow$/i); // the phone writes it in capitals
 await until('messages allowed', 20, () => granted('READ_SMS') && granted('RECEIVE_SMS'));
 await sees('All permissions are on');
 await tap('Continue');
