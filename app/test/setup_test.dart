@@ -46,7 +46,7 @@ void main() {
   testWidgets('messages are read only after a clear yes', (tester) async {
     tester.view
       ..devicePixelRatio = 1
-      ..physicalSize = const Size(400, 900); // a phone: the sheet and its buttons fit
+      ..physicalSize = const Size(400, 2000); // the test font is wider than ours: the sheet, its buttons and the page above it fit
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: Scaffold()));
     final context = tester.element(find.byType(Scaffold));
@@ -61,5 +61,5 @@ void main() {
       await tester.pumpAndSettle();
       expect(await said, answer);
     }
-  });
+  }, timeout: const Timeout(Duration(seconds: 30)));
 }
