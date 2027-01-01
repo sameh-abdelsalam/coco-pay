@@ -82,6 +82,8 @@ void main() {
             {'address': 'Delivery', 'lastBody': 'طلبك في الطريق إليك', 'lastDate': ms - 3, 'count': 5},
           ]
         : null);
+    mockChannel('dev.fluttercommunity.plus/connectivity', (_) async => ['wifi']);
+    mockChannel('dev.fluttercommunity.plus/connectivity_status', (_) async => null);
     var granted = 1;
     mockChannel('flutter.baseflow.com/permissions/methods', (call) async => switch (call.method) {
           'checkPermissionStatus' => granted,
