@@ -64,6 +64,7 @@ func TestLoad(t *testing.T) {
 	for i := range shops {
 		s := r.ok("POST", "/v1/stores", testAdmin, map[string]any{"name": "load"})
 		r.key = s["key"].(string)
+		clear(r.s.limits.seen) // 50 phones linked from one address in a minute
 		shops[i] = shop{uuid.MustParse(s["id"].(string)), r.key, r.link()}
 	}
 	busy := shops[0].id

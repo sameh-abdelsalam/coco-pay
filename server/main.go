@@ -51,6 +51,7 @@ func loadConfig() (config, error) {
 }
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 	cfg, err := loadConfig()
 	if err != nil {
 		slog.Error("settings", "error", err)
