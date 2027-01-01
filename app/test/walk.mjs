@@ -23,6 +23,12 @@ async function tap(text, { bar = false } = {}) {
   }
   await touch(text);
 }
+/** Opened again, the app shows its intro until it is hidden for good. */
+async function reopen() {
+  open();
+  const seen = await until('the intro or the pages', 60, () => words().find((t) => /^(Don't show again|Transfers)$/.test(t)));
+  if (seen !== 'Transfers') await touch("Don't show again");
+}
 const tab = (name) => tap(new RegExp(`^${name}$`), { bar: true });
 const receipt = (pounds, number) => `You have received EGP ${pounds}.00 from 01000000000. Transaction number ${number}`;
 const noticed = (pounds, what, seconds = 90) => until(`${what}: the notification says ${pounds} EGP confirmed`, seconds, () => notice().includes(`Last transfer: ${pounds} EGP, confirmed`));
@@ -32,7 +38,6 @@ sh('settings put global hide_error_dialogs 1');
 if (small) sh('wm size 720x1280; wm density 320; settings put system font_scale 1.3');
 sms(wallet, 'Your balance is EGP 500'); // the wallet and a friend are in the phone's messages
 sms('2222', 'See you tomorrow');
-const film = small ? null : spawn('adb', ['shell', 'screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/walk.mp4']);
 open();
 
 // 1. The intro, forward and back, then hidden for good.
@@ -82,7 +87,9 @@ await tap(/^Search$/, { bar: true });
 await sees(`Confirmed OR-${order}`);
 step('4. report of today, 7 and 30 days; list; search found and not found');
 
-// 5. Permissions: our words first, a no asks for nothing, a yes asks the phone.
+// 5. Permissions: our words first, a no asks for nothing, a yes asks the phone. Filmed from here to 7a
+// for Google Play: a film is 3 minutes at most.
+const film = small ? null : spawn('adb', ['shell', 'screenrecord --bit-rate 6000000 --time-limit 175 /sdcard/walk.mp4']);
 await tab('Settings');
 await tap('Permissions');
 await sees('Permissions needed');
@@ -126,7 +133,12 @@ sms(wallet, receipt(320, 200300400522));
 await noticed(320, 'app closed');
 step('7a. real messages: app open, app closed');
 if (film) {
-  open();
+  sh('cmd statusbar expand-notifications');
+  await sleep(4000);
+  sh('cmd statusbar collapse');
+  await reopen();
+  await tab('Transfers');
+  await sees('Last digits 0522');
   await sleep(3000);
   sh('pkill -INT screenrecord');
   await sleep(3000);
@@ -145,7 +157,7 @@ sms(wallet, 'Your balance is EGP 888.00');
 sms(wallet, 'EGP 777.00 was deducted from your account. Transaction number 200300400577');
 sms(wallet, receipt(330, 200300400533));
 await sleep(12_000);
-open();
+await reopen();
 await tab('Transfers');
 await sees('Last digits 0533');
 const list = words().join('\n');
@@ -170,7 +182,6 @@ if (!small) {
 // 11. Arabic for this app alone, every page; then turned on its side.
 sh(`cmd locale set-app-locales ${app} --locales ar-EG`);
 open();
-if (await until('the intro or the home page', 60, () => words().find((t) => /متظهرش تاني|وضع التجربة/.test(t))) === 'متظهرش تاني') await tap('متظهرش تاني');
 await sees('وضع التجربة');
 const english = (w) => w.filter((t) => /[A-Za-z]{3,} [A-Za-z]{2,}/.test(t) && !/CoCo Orders/.test(t));
 assert.deepEqual(english(words()), [], 'English on the Arabic home page');
