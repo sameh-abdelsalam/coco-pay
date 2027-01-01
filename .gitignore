@@ -4,3 +4,4 @@
 *.keystore
 key.properties
 .access/
+node_modules/
