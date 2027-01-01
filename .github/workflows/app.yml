@@ -42,6 +42,13 @@ jobs:
           path: app/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 14
 
+      - run: flutter build apk --release --split-per-abi --target-platform android-arm64,android-arm
+      - uses: actions/upload-artifact@v4 # small enough to send to a phone
+        with:
+          name: coco-pay-phone-apk
+          path: app/build/app/outputs/flutter-apk/app-*-release.apk
+          retention-days: 14
+
   # The installed app on an Android phone (emulator) with real SMS and the real server.
   phone:
     name: On an Android phone
