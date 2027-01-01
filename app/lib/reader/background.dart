@@ -8,6 +8,7 @@ import '../api/api_client.dart';
 import '../auth/session.dart' show cocoSecureStorage;
 import '../setup/setup_store.dart';
 import '../templates/receipt_template.dart';
+import 'message.dart';
 import 'receipts.dart';
 
 /// The background reader (owner, 2026-11-26): runs inside the always-on service (CocoService.kt)
@@ -131,7 +132,8 @@ class Reader {
   /// clears a suspect receipt, and it is suspect itself when the inbox kept no message center for it.
   bool takeReceipt(SetupStore setup, ReceiptLog log, Set<String> known, Unread u) {
     final hit = matchWith(setup.templates, u.sender, u.body);
-    if (hit == null) return false;
+    // A balance, a code, an offer or money out asks nothing of the merchant: dropped in silence.
+    if (hit == null) return readMessage(u.body).kind == MessageKind.other;
     final read = hit.read;
     if (read == null) return true;
     final center = hit.template.center;

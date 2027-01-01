@@ -104,6 +104,15 @@ void main() {
     expect(log.receipts.last.suspect, isFalse);
   });
 
+  test('a balance from a chosen sender waits for nothing; an unknown receipt still does', () {
+    final setup = SetupStore()..senders = const ['VF-Cash'];
+    final log = ReceiptLog();
+    bool take(String body) => Reader(readAuth: () async => null).takeReceipt(setup, log, {}, Unread(sender: 'VF-Cash', body: body, receivedAt: DateTime.utc(2027)));
+    expect(take('رصيد حسابك الحالي 123.45 جنيه'), isTrue);
+    expect(log.receipts, isEmpty);
+    expect(take('تم استلام مبلغ 450.00 جنيه. رقم العملية 012345678901'), isFalse);
+  });
+
   test('a refused receipt is read again after its template is fixed', () {
     const body = 'تم استلام مبلغ 450.00 جنيه من 01012345678 احمد علي. رقم العملية 012345678901 رصيدك الحالي 1,250.50 جنيه';
     final t = tokenize(body);

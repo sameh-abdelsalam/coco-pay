@@ -60,6 +60,15 @@ void main() {
     kind(MessageKind.other, 'رصيدك الحالي 1,250.50 جنيه. رقم العملية 012345678901');
   });
 
+  test('a balance, limit or statement the merchant asked for is silent', () {
+    kind(MessageKind.other, 'رصيد حسابك في فودافون كاش الحالي 123.45 جنيه');
+    kind(MessageKind.other, 'رصيد محفظتك 500 جنيه. الحد المتبقي للاستلام هذا الشهر 60,000 جنيه');
+    kind(MessageKind.other, 'آخر 3 عمليات: استلام 500 جنيه، تحويل 200 جنيه، استلام 80 جنيه');
+    kind(MessageKind.other, 'تم خصم 0.50 جنيه رسوم الاستعلام عن الرصيد');
+    kind(MessageKind.other, 'Your balance is EGP 900. Remaining limit for incoming transfers EGP 5,000');
+    kind(MessageKind.review, 'تم استلام مبلغ 500 جنيه. رصيدك الحالي 900 جنيه');
+  });
+
   test('a message that failed, waits, or goes both ways never confirms by itself', () {
     kind(MessageKind.review, 'لم يتم استلام مبلغ 500 جنيه. رقم العملية 998877665544');
     kind(MessageKind.review, 'سيتم إضافة مبلغ 500 جنيه لحسابك. رقم العملية 998877665544');

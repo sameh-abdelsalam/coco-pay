@@ -53,6 +53,8 @@ final _transferred = RegExp(r'تم (ال)?تحويل|\btransferred to\b');
 final _in = RegExp(
     r'استلام|استلمت|استقبال|استقبلت|اضافه|اضيف|ايداع|وصلك|وصل اليك|حول لك|حولك|وارد'
     r'|\b(received|credited|deposited|deposit|incoming)\b|\bsent you\b');
+/// Said of money that did arrive, so a balance after it does not make it an enquiry.
+final _moneyIn = RegExp(r'تم (استلام|اضافه|ايداع)|استلمت|وصلك|\b(you have received|you received|was credited)\b');
 final _out = RegExp(
     r'تم خصم|تم سحب|تم دفع|تم ارسال|تم سداد|تم شراء|عمليه (شراء|سحب|دفع)|طلب سحب|قمت ب|من (حسابك|محفظتك|رصيدك)'
     r'|\b(debited|deducted|withdrawn|withdrawal|purchase)\b|\byou (have )?(sent|paid)\b|from your (account|wallet)');
@@ -62,6 +64,9 @@ final _doubt = RegExp(
     r'فشل|لم يتم|لم تتم|مرفوض|تم رفض|تعذر|معلق|قيد|سيتم|سوف|طلب (تحويل|استلام)|استرداد|استرجاع|الغاء|فاتوره|سداد|مدفوعات'
     r'|عرض|هديه|اربح|كاش باك|(رمز|كود) ?(ال)?(تحقق|تفعيل|سري)'
     r'|\b(bill|invoice|your payment|failed|declined|rejected|pending|reversed|refund|cancelled|canceled|request|requested|will be|offer|cashback|win|otp|verification|not received)\b');
+
+/// A balance, limit or statement the merchant asked for. It may speak of receiving, but names no transaction.
+final _enquiry = RegExp(r'استعلام|رصيد|كشف حساب|اخر (\d+ )?(ال)?(عمليات|معاملات|حركات)|الحد ال|المتبقي|\b(balance|statement|limit|remaining|last transactions)\b');
 
 /// A run holding a digit: "1,250.50", "egp450", "ft2600123", "04/12/2026", "***1234".
 final _run = RegExp(r'[a-z0-9*]*\d[a-z0-9*,./:\-]*');
@@ -138,6 +143,7 @@ ReadMessage readMessage(String body) {
   final incoming = toMerchant || _in.hasMatch(t);
   final outgoing = _out.hasMatch(t) || (!toMerchant && _transferred.hasMatch(t));
   final doubt = _doubt.hasMatch(t);
+  if (numbers.isEmpty && _enquiry.hasMatch(t) && !_moneyIn.hasMatch(t)) return result(MessageKind.other);
   // Money in whose amount was not found is still shown to the merchant, never lost.
   if (amounts.isEmpty && !unreadable) return result(incoming && !outgoing && numbers.isNotEmpty ? MessageKind.review : MessageKind.other);
   if (!incoming) return result(outgoing || doubt || numbers.isEmpty ? MessageKind.other : MessageKind.review);
