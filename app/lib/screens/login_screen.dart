@@ -96,13 +96,13 @@ class _LoginScreenState extends State<LoginScreen> {
               width: 72,
               height: 72,
               decoration: BoxDecoration(color: CocoColors.brand, borderRadius: BorderRadius.circular(CocoRadius.surface)),
-              child: const Icon(LucideIcons.walletCards, color: Colors.white, size: 34),
+              child: const Icon(LucideIcons.walletCards, color: CocoColors.onBrand, size: 34),
             ),
           ),
           const SizedBox(height: 18),
           const BrandName(size: 26),
           const SizedBox(height: 6),
-          const Text('تطبيق تأكيد التحويلات التابع لمنصة CoCo Orders', textAlign: TextAlign.center, style: TextStyle(color: CocoColors.text2, fontSize: 15)),
+          const Text('تأكيد تحويلات المحافظ والبنوك تلقائيًا', textAlign: TextAlign.center, style: TextStyle(color: CocoColors.text2, fontSize: 15)),
           const SizedBox(height: 32),
           // Straight on the page background, without a card around it (owner, 2026-11-26).
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

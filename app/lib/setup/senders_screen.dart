@@ -210,7 +210,7 @@ class _SenderTile extends StatelessWidget {
                       margin: const EdgeInsetsDirectional.only(start: 8),
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(color: CocoColors.brand, borderRadius: BorderRadius.circular(CocoRadius.badge)),
-                      child: const Text('محفظة غالبًا', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: Colors.white)),
+                      child: const Text('محفظة غالبًا', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w400, color: CocoColors.onBrand)),
                     ),
                 ]),
                 const SizedBox(height: 8),

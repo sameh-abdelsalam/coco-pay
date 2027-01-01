@@ -27,7 +27,7 @@ class ListRow extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: danger ? const Color(0xFFFDECF0) : CocoColors.brandLight,
+              color: danger ? CocoColors.dangerLight : CocoColors.brandLight,
               borderRadius: BorderRadius.circular(CocoRadius.icon),
             ),
             child: Icon(icon, size: 20, color: danger ? CocoColors.danger : CocoColors.brandLightText),
@@ -67,7 +67,7 @@ class ScreenHeading extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text.rich(
-            TextSpan(style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w400, color: CocoColors.text), children: [
+            TextSpan(style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w500, fontFeatures: [FontFeature.enable('ss01')], color: CocoColors.text), children: [
               TextSpan(text: title),
               if (name != null && name!.isNotEmpty) TextSpan(text: ' $name'),
             ]),

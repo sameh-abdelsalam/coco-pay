@@ -24,14 +24,14 @@ import 'widgets/offline_banner.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // The status bar and the bottom system bar are see-through, so they take the color of the screen
-  // under them (white header, page background), with dark icons (owner, 2026-11-26).
+  // under them (header, page background), with light icons.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.dark,
-    statusBarBrightness: Brightness.light,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
     systemNavigationBarColor: Colors.transparent,
-    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarIconBrightness: Brightness.light,
     systemNavigationBarContrastEnforced: false,
   ));
   final session = Session()..restore();
@@ -60,6 +60,7 @@ class _CocoPayAppState extends State<CocoPayApp> {
       title: 'CoCo Pay',
       debugShowCheckedModeBanner: false,
       theme: cocoTheme(),
+      builder: (_, child) => DecoratedBox(decoration: cocoGlow, child: child),
       locale: const Locale('ar', 'EG'),
       supportedLocales: const [Locale('ar', 'EG')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

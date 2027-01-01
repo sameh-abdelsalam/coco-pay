@@ -116,7 +116,7 @@ class _PermCard extends StatelessWidget {
               Row(children: [
                 Flexible(child: Text(info.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400))),
                 const SizedBox(width: 6),
-                Icon(granted ? LucideIcons.circleCheck : LucideIcons.circleAlert, size: 18, color: granted ? CocoColors.brand : const Color(0xFFD97706)),
+                Icon(granted ? LucideIcons.circleCheck : LucideIcons.circleAlert, size: 18, color: granted ? CocoColors.brand : CocoColors.warning),
               ]),
               const SizedBox(height: 2),
               Text(info.why, style: const TextStyle(fontSize: 13, color: CocoColors.text2, height: 1.5)),

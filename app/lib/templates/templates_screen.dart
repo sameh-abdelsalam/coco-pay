@@ -85,9 +85,9 @@ class _TemplateCard extends StatelessWidget {
           if (t.outdated) ...[
             const SizedBox(height: 6),
             const Row(children: [
-              Icon(LucideIcons.triangleAlert, size: 16, color: Color(0xFFB45309)),
+              Icon(LucideIcons.triangleAlert, size: 16, color: CocoColors.warning),
               SizedBox(width: 6),
-              Expanded(child: Text('قالب قديم: اضغط تعديل وحدد الرسالة من جديد لتفعيل الحماية.', style: TextStyle(fontSize: 12, color: Color(0xFFB45309)))),
+              Expanded(child: Text('قالب قديم: اضغط تعديل وحدد الرسالة من جديد لتفعيل الحماية.', style: TextStyle(fontSize: 12, color: CocoColors.warning))),
             ]),
           ],
           const SizedBox(height: 8),

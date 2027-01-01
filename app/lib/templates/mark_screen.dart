@@ -370,9 +370,9 @@ class _Word extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasNumber = RegExp(r'\d').hasMatch(token);
     final (bg, fg, border) = switch (kind) {
-      _Kind.amount => (CocoColors.brand, Colors.white, CocoColors.brand),
-      _Kind.ref => (CocoColors.text, Colors.white, CocoColors.text),
-      _Kind.phone => (const Color(0xFF2563EB), Colors.white, const Color(0xFF2563EB)),
+      _Kind.amount => (CocoColors.brand, CocoColors.onBrand, CocoColors.brand),
+      _Kind.ref => (CocoColors.text, CocoColors.onBrand, CocoColors.text),
+      _Kind.phone => (CocoColors.info, CocoColors.onBrand, CocoColors.info),
       _Kind.none => hasNumber ? (CocoColors.surface2, CocoColors.text, CocoColors.borderStrong) : (Colors.transparent, CocoColors.muted, Colors.transparent),
     };
     return GestureDetector(

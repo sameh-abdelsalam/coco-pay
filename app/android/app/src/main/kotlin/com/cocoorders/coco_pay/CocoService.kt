@@ -135,7 +135,7 @@ class CocoService : Service() {
                 if (online) line.ifEmpty { "يتابع رسائل المحفظة ويؤكد التحويلات تلقائيًا." }
                 else "تُحفظ رسائل التحويلات على الهاتف وتُرسل عند عودة الاتصال.",
             )
-            .setColor(0xFF00A844.toInt())
+            .setColor(0xFFC6F432.toInt())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
