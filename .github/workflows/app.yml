@@ -84,4 +84,4 @@ jobs:
           disable-animations: true
           script: |
             adb install app-debug.apk
-            node app/test/phone.mjs || (adb logcat -d | grep -iE "coco|flutter|AndroidRuntime" | tail -60; tail -20 /tmp/coco-pay.log; exit 1)
+            node app/test/phone.mjs || (adb logcat -d | grep -E "flutter +:|CocoService|SmsReceiver|FATAL|AndroidRuntime: +(at|java|Caused)" | tail -60; tail -20 /tmp/coco-pay.log; exit 1)

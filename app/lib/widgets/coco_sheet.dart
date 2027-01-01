@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -103,6 +105,15 @@ class _Badge extends StatelessWidget {
   }
 }
 
+/// Called once the sheet is popped. Its slide must reach its end first, however slow the phone is:
+/// stopped before that, the sheet stays over the app for ever.
+void _disposeAfterSlide(AnimationController motion) {
+  if (motion.isDismissed) return motion.dispose();
+  motion.addStatusListener((status) {
+    if (status == AnimationStatus.dismissed) scheduleMicrotask(motion.dispose);
+  });
+}
+
 /// Opens a sheet. Its main button pops true, a choice in [CocoSheet.body] pops its own value. A progress sheet cannot be
 /// dismissed by the user; close it with [Navigator.pop] when the work ends. Its slide keeps playing
 /// when the phone's animations are turned off (see appear.dart).
@@ -128,7 +139,7 @@ Future<T?> showCocoSheet<T>(BuildContext context, CocoSheet sheet, {bool dismiss
     backgroundColor: CocoColors.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(CocoRadius.surface))),
     builder: (_) => PopScope(canPop: !busy, child: sheet),
-  ).whenComplete(() => Future<void>.delayed(const Duration(milliseconds: 400), motion.dispose));
+  ).whenComplete(() => _disposeAfterSlide(motion));
 }
 
 /// One sheet whose content changes in place (for example "signing in" then "signed in"), instead
@@ -162,5 +173,5 @@ Future<void> showLiveSheet(BuildContext context, ValueNotifier<CocoSheet> conten
         ),
       ),
     ),
-  ).whenComplete(() => Future<void>.delayed(const Duration(milliseconds: 400), motion.dispose));
+  ).whenComplete(() => _disposeAfterSlide(motion));
 }
