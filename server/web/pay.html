@@ -50,7 +50,7 @@
     </div>
     <div id="accounts" style="display:flex;flex-direction:column;gap:10px"></div>
     <form id="form" style="display:flex;flex-direction:column;gap:8px" novalidate>
-      <label for="last4" class="mid">بعد التحويل، اكتب آخر 4 أرقام من رقم العملية</label>
+      <label for="last4" class="mid">بعد التحويل، اكتب آخر 4 أرقام من رقم الموبايل الذي حوّلت منه، أو من رقم العملية</label>
       <input id="last4" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000" aria-describedby="error tries">
       <p class="error" id="error" role="alert"></p>
       <button id="send">تأكيد التحويل</button>
@@ -89,7 +89,7 @@ const $ = (id) => document.getElementById(id);
 const api = '/v1/pay/' + encodeURIComponent(location.pathname.split('/').filter(Boolean).pop());
 const money = (piasters) => (piasters / 100).toLocaleString('en-US', { minimumFractionDigits: piasters % 100 ? 2 : 0 }) + ' ج.م';
 const ERRORS = {
-  invalid: 'اكتب آخر 4 أرقام من رقم العملية.',
+  invalid: 'اكتب آخر 4 أرقام من رقم الموبايل أو من رقم العملية.',
   no_tries: 'انتهت المحاولات. تواصل مع المتجر للتأكيد.',
   store_busy: 'لا يمكن التأكيد تلقائيًا الآن. تواصل مع المتجر.',
   slow_down: 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.',
@@ -165,17 +165,17 @@ function show(d) {
   if (c.whatsapp) $('whatsapp').href = 'https://wa.me/' + c.whatsapp.replace('+', '') + '?text=' + encodeURIComponent('أريد تأكيد الدفع: ' + d.label + '، المبلغ ' + money(d.amount) + (d.last_claim ? '، آخر 4 أرقام ' + d.last_claim : ''));
   if (c.phone) $('phone').href = 'tel:' + c.phone;
   $('why').textContent = d.last_claim
-    ? 'إذا كنت قد حوّلت المبلغ فلا تحوّله مرة أخرى.' + (d.tries_left ? ' أعد المحاولة بالأرقام نفسها، أو صححها.' : ' ستتحدث هذه الصفحة وحدها إذا وصل التحويل.')
-    : 'انتهى الوقت قبل كتابة أرقام العملية. إذا كنت قد حوّلت المبلغ فلا تحوّله مرة أخرى، واكتب الأرقام بعد إعادة المحاولة.';
+    ? 'إذا كنت قد حوّلت المبلغ فلا تحوّله مرة أخرى.' + (d.tries_left ? ' أعد المحاولة، واكتب آخر 4 أرقام من الرقم الآخر: رقم الموبايل أو رقم العملية.' : ' ستتحدث هذه الصفحة وحدها إذا وصل التحويل.')
+    : 'انتهى الوقت قبل كتابة الأرقام. إذا كنت قد حوّلت المبلغ فلا تحوّله مرة أخرى، واكتب الأرقام بعد إعادة المحاولة.';
   if (!before || JSON.stringify(before.accounts) !== JSON.stringify(d.accounts)) accounts(d.accounts);
   const waiting = is('pending') && d.last_claim && !editing;
   $('checking').hidden = !waiting;
   $('form').hidden = waiting;
   $('tries').textContent = 'المحاولات المتبقية: ' + d.tries_left;
   if (waiting) {
-    $('checking').replaceChildren('ننتظر وصول التحويل المنتهي بالأرقام ', el('b', '', d.last_claim), '. اترك الصفحة مفتوحة.');
+    $('checking').replaceChildren('ننتظر وصول التحويل بالأرقام ', el('b', '', d.last_claim), '. اترك الصفحة مفتوحة. إذا تأخر التأكيد فاكتب آخر 4 أرقام من الرقم الآخر: رقم الموبايل أو رقم العملية.');
     if (d.tries_left > 0) {
-      const edit = el('button', 'copy', 'تصحيح الأرقام');
+      const edit = el('button', 'copy', 'كتابة أرقام أخرى');
       edit.style.cssText = 'display:block;margin:10px auto 0';
       edit.onclick = () => { editing = true; show(now); $('last4').focus(); };
       $('checking').append(edit);

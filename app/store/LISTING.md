@@ -13,11 +13,11 @@ What to paste in Play Console. Keep every line true to the app; a change in what
 
 **Full:**
 
-كوكو باي لأصحاب المتاجر الإلكترونية. عندما يحوّل العميل ثمن طلبه على محفظتك أو حسابك البنكي، يقرأ التطبيق رسالة الاستلام على هاتفك، ويأخذ منها المبلغ وآخر 4 أرقام من رقم العملية، ويؤكد الطلب المطابق في متجرك.
+كوكو باي لأصحاب المتاجر الإلكترونية. عندما يحوّل العميل ثمن طلبه على محفظتك أو حسابك البنكي، يقرأ التطبيق رسالة الاستلام على هاتفك، ويأخذ منها المبلغ وآخر 4 أرقام من رقم العملية ومن موبايل المحوّل، ويؤكد الطلب المطابق في متجرك.
 
 قراءة رسائل SMS هي وظيفة التطبيق الأساسية، ولا يعمل بدونها:
 - تختار أنت المحافظ والبنوك التي تُقرأ رسائلها، ولا تُحفظ رسائل غيرها ولا تُرسل.
-- يصل إلى متجرك المبلغ وآخر 4 أرقام من رقم العملية واسم المرسل والوقت فقط. نص الرسالة لا يخرج من هاتفك.
+- يصل إلى متجرك المبلغ وآخر 4 أرقام من رقم العملية ومن موبايل المحوّل واسم المرسل والوقت فقط. نص الرسالة لا يخرج من هاتفك.
 - يعمل والتطبيق مغلق، مع إشعار ثابت يوضح أن القراءة تعمل.
 - بدون إنترنت تُحفظ التحويلات على الهاتف وتُرسل عند عودة الاتصال.
 
@@ -37,11 +37,11 @@ What to paste in Play Console. Keep every line true to the app; a change in what
 
 **Full:**
 
-CoCo Pay is for online store owners. When a customer transfers the price of an order to your wallet or bank account, the app reads the receipt message on your phone, takes the amount and the last 4 digits of the transaction number, and confirms the matching order in your store.
+CoCo Pay is for online store owners. When a customer transfers the price of an order to your wallet or bank account, the app reads the receipt message on your phone, takes the amount and the last 4 digits of the transaction number and of the mobile it came from, and confirms the matching order in your store.
 
 Reading SMS is the app's core feature, and it does not work without it:
 - You choose the wallets and banks whose messages are read. Messages from anyone else are never kept or sent.
-- Your store receives only the amount, the last 4 digits of the transaction, the sender's name and the time. A message's text never leaves your phone.
+- Your store receives only the amount, the last 4 digits of the transaction and of the mobile it came from, the sender's name and the time. A message's text never leaves your phone.
 - It works while the app is closed, with a fixed notification that says reading is on.
 - Without internet, transfers wait on the phone and are sent when it is back.
 
@@ -70,7 +70,7 @@ Started by the user by linking a store or starting the trial. It reads receipts 
 
 ## Data safety
 
-- Collected and sent to the linked store's server, encrypted in transit: financial info (amount, last 4 digits of the transaction), messages (the sender's name and the time; not the text), device name.
+- Collected and sent to the linked store's server, encrypted in transit: financial info (amount, last 4 digits of the transaction), the last 4 digits of the mobile the money came from, messages (the sender's name and the time; not the text), device name.
 - Not sold, not used for ads or tracking. Required for the app to work.
 - Deleted from the phone by unlinking; from the server by the store, or by request through the privacy policy.
 

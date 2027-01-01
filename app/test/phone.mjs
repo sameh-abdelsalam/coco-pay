@@ -14,11 +14,11 @@ async function api(method, path, key, body) {
 }
 const store = await api('POST', '/v1/stores', process.env.ADMIN_KEY, { name: 'متجر الهاتف' });
 let number = 100000000000;
-/** A payment whose customer wrote the last 4 digits, and the wallet's message for it. */
-async function payment(reference, amount) {
+/** A payment whose customer wrote the last 4 digits (of the transaction, or of the mobile the money came from), and the wallet's message for it. */
+async function payment(reference, amount, byMobile = false) {
   number += 1111;
   const p = await api('POST', '/v1/payments', store.key, { reference, amount, accounts: [{ type: 'wallet', value: '01012345678' }] });
-  await api('POST', `/v1/payments/${p.id}/claim`, store.key, { last4: String(number).slice(-4) });
+  await api('POST', `/v1/payments/${p.id}/claim`, store.key, { last4: byMobile ? '5678' : String(number).slice(-4) });
   return { id: p.id, sms: `تم استلام مبلغ ${amount / 100}.00 جنيه من 01012345678 احمد علي. رقم العملية ${number} رصيدك الحالي 1,250.50 جنيه` };
 }
 const status = async (p) => (await api('GET', `/v1/payments/${p.id}`, store.key)).status;
@@ -81,7 +81,7 @@ await paid(first, 'app closed');
 
 // The phone asleep and saving its battery, with no battery permission asked for.
 await sleepPhone();
-const asleep = await payment('asleep', 52000);
+const asleep = await payment('asleep', 52000, true);
 sms(wallet, asleep.sms);
 await paid(asleep, 'phone asleep', 120);
 wakePhone();

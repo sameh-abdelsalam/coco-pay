@@ -184,6 +184,7 @@ type transfer struct {
 	ID         string     `json:"id"`
 	Amount     int64      `json:"amount"`
 	Last4      []string   `json:"last4"`
+	FromLast4  string     `json:"from_last4"` // of the mobile the money came from, empty when the message has none
 	Sender     string     `json:"sender"`
 	ReceivedAt time.Time  `json:"received_at"`
 	Duplicate  bool       `json:"duplicate"`  // a second message about one transfer: pays nothing by itself
@@ -192,11 +193,11 @@ type transfer struct {
 	Label      string     `json:"label"`
 }
 
-const transferColumns = `t.id, t.amount, t.last4, t.sender, t.received_at, t.duplicate, t.payment_id, COALESCE(p.reference, ''), COALESCE(p.label, '')`
+const transferColumns = `t.id, t.amount, t.last4, t.from_last4, t.sender, t.received_at, t.duplicate, t.payment_id, COALESCE(p.reference, ''), COALESCE(p.label, '')`
 
 func scanTransfer(row pgx.Row) (transfer, error) {
 	var t transfer
-	err := row.Scan(&t.ID, &t.Amount, &t.Last4, &t.Sender, &t.ReceivedAt, &t.Duplicate, &t.PaymentID, &t.Reference, &t.Label)
+	err := row.Scan(&t.ID, &t.Amount, &t.Last4, &t.FromLast4, &t.Sender, &t.ReceivedAt, &t.Duplicate, &t.PaymentID, &t.Reference, &t.Label)
 	t.ReceivedAt = t.ReceivedAt.UTC()
 	return t, err
 }
@@ -225,6 +226,7 @@ func (s *server) addTransfer(w http.ResponseWriter, r *http.Request, d phone) {
 		ID         string    `json:"id"`
 		Amount     int64     `json:"amount"`
 		Last4      []string  `json:"last4"`
+		FromLast4  string    `json:"from_last4"`
 		Sender     string    `json:"sender"`
 		ReceivedAt time.Time `json:"received_at"`
 	}
@@ -237,6 +239,8 @@ func (s *server) addTransfer(w http.ResponseWriter, r *http.Request, d phone) {
 			err = invalid("amount must be a whole number of piasters, 1 or more.")
 		case len(in.Last4) == 0 || len(in.Last4) > 3:
 			err = invalid("last4 must hold 1 to 3 numbers.")
+		case in.FromLast4 != "" && (len(in.FromLast4) != 4 || digits(in.FromLast4) != in.FromLast4):
+			err = invalid("from_last4 is 4 digits, or left out.")
 		case strings.TrimSpace(in.Sender) == "" || len([]rune(in.Sender)) > 60:
 			err = invalid("sender must be 1 to 60 characters.")
 		case in.ReceivedAt.IsZero():
@@ -259,12 +263,12 @@ func (s *server) addTransfer(w http.ResponseWriter, r *http.Request, d phone) {
 	var t transfer
 	err = s.inStore(r.Context(), d.store, func(tx pgx.Tx) error {
 		// The wallet and the bank may both write about one transfer. Without this, one transfer would
-		// pay two orders of the same amount.
-		if _, err := tx.Exec(r.Context(), `INSERT INTO transfers (store_id, id, device_id, amount, last4, sender, received_at, duplicate)
-			SELECT $1, $2, $3, $4, $5::text[], $6, $7::timestamptz, EXISTS (SELECT 1 FROM transfers WHERE store_id = $1 AND amount = $4 AND last4 && $5::text[]
+		// pay two orders of the same amount. The mobile says nothing here: one customer may pay twice.
+		if _, err := tx.Exec(r.Context(), `INSERT INTO transfers (store_id, id, device_id, amount, last4, sender, received_at, from_last4, duplicate)
+			SELECT $1, $2, $3, $4, $5::text[], $6, $7::timestamptz, $8, EXISTS (SELECT 1 FROM transfers WHERE store_id = $1 AND amount = $4 AND last4 && $5::text[]
 				AND NOT duplicate AND received_at BETWEEN $7::timestamptz - INTERVAL '1 day' AND $7::timestamptz + INTERVAL '1 day')
 			ON CONFLICT (store_id, id) DO NOTHING`,
-			d.store, in.ID, d.id, in.Amount, in.Last4, in.Sender, in.ReceivedAt); err != nil {
+			d.store, in.ID, d.id, in.Amount, in.Last4, in.Sender, in.ReceivedAt, in.FromLast4); err != nil {
 			return err
 		}
 		if _, err := s.matchTransfer(r.Context(), tx, d.store, in.ID); err != nil {

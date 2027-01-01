@@ -5,7 +5,7 @@
 ## How it works
 
 1. Your store asks the server for a payment and sends the customer to its page.
-2. The customer transfers the money, then writes the last 4 digits of the transaction number.
+2. The customer transfers the money, then writes the last 4 digits of the mobile it came from, or of the transaction number.
 3. The app on your phone reads the "money received" SMS and sends the amount and those digits.
 4. The server matches them and tells your store the order is paid.
 
@@ -122,7 +122,8 @@ Every request and answer is JSON. A store's requests carry `Authorization: Beare
 
 ## What confirms a payment
 
-All of these: the exact amount, the last 4 digits, a message that came after the payment was made, and a transfer that
+All of these: the exact amount, the last 4 digits (of the transaction number, or of the mobile the
+money came from), a message that came after the payment was made, and a transfer that
 paid nothing before. If two open payments fit one transfer, neither is confirmed: the customer contacts the store.
 A customer may write 3 different numbers for one payment.
 

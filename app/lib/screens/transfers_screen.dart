@@ -128,6 +128,7 @@ class _ReceiptCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(r.state == ReceiptState.unclear ? tr('رسالة استلام', 'Receipt message') : pounds(formatAmount(r.amountPiasters)), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400)),
             if (r.last4.isNotEmpty) Text('${tr('آخر أرقام العملية', 'Last digits')} ${r.last4.join(tr(' أو ', ' or '))}', style: const TextStyle(fontSize: 13, color: CocoColors.text2)),
+            if (r.fromLast4.isNotEmpty) Text('${tr('آخر أرقام موبايل المحوّل', 'Mobile ending')} ${r.fromLast4}', style: const TextStyle(fontSize: 13, color: CocoColors.text2)),
             Text('${r.sender}  ${_time(r.receivedAt)}', style: const TextStyle(fontSize: 12, color: CocoColors.muted)),
           ]),
         ),

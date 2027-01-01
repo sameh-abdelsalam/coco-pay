@@ -190,6 +190,48 @@ func TestConfirmedByHandUsesItsTransfer(t *testing.T) {
 	r.status(b, "pending")
 }
 
+// From InstaPay to a wallet each side has its own transaction number: the customer writes the mobile.
+func TestPaidByTheSendersMobile(t *testing.T) {
+	r := start(t)
+	from := func(id string, at time.Time, last4, mobile string) map[string]any {
+		m := r.message(id, 50000, at, last4)
+		m["from_last4"] = mobile
+		return m
+	}
+	a, page := r.payment("a", 50000)
+	r.ok("POST", page+"/claim", "", map[string]any{"last4": "01012340657"})
+	r.ok("POST", "/v1/device/transfers", r.dev, from("other", time.Now(), "1111", "0658"))
+	r.status(a, "pending")
+	r.ok("POST", "/v1/device/transfers", r.dev, from("a", time.Now(), "6122", "0657"))
+	if p := r.status(a, "paid"); p["transfer"].(map[string]any)["from_last4"] != "0657" {
+		t.Fatalf("paid: %v", p)
+	}
+	// The same customer, the same amount again: a transfer of its own, not a second message of the first.
+	b, page := r.payment("b", 50000)
+	r.ok("POST", page+"/claim", "", map[string]any{"last4": "0657"})
+	r.status(b, "pending")
+	r.ok("POST", "/v1/device/transfers", r.dev, from("b", time.Now(), "7233", "0657"))
+	r.status(b, "paid")
+	// Confirmed by hand without a message an hour ago: the next order's money is not taken for it.
+	c, page := r.payment("c", 50000)
+	r.ok("POST", page+"/claim", "", map[string]any{"last4": "0657"})
+	r.ok("POST", "/v1/payments/"+c+"/confirm", r.key, map[string]any{"by": "منى"})
+	r.exec(`UPDATE payments SET paid_at = NOW() - INTERVAL '1 hour', created_at = NOW() - INTERVAL '2 hours' WHERE id = $1`, c)
+	d, page := r.payment("d", 50000)
+	r.ok("POST", page+"/claim", "", map[string]any{"last4": "0657"})
+	r.ok("POST", "/v1/device/transfers", r.dev, from("d", time.Now(), "8344", "0657"))
+	r.status(d, "paid")
+	// Two open orders with one mobile: the store decides.
+	e, page := r.payment("e", 50000)
+	r.ok("POST", page+"/claim", "", map[string]any{"last4": "0657"})
+	f, page := r.payment("f", 50000)
+	r.ok("POST", page+"/claim", "", map[string]any{"last4": "0657"})
+	r.ok("POST", "/v1/device/transfers", r.dev, from("ef", time.Now(), "9455", "0657"))
+	r.status(e, "pending")
+	r.status(f, "pending")
+	r.refused("invalid", "POST", "/v1/device/transfers", r.dev, from("bad", time.Now(), "1234", "01012340657"))
+}
+
 // The customer paid right after ordering and opened the page an hour later.
 func TestPaidBeforeThePageWasMade(t *testing.T) {
 	r := start(t)

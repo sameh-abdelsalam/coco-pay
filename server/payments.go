@@ -267,12 +267,13 @@ func (s *server) startCountdown(ctx context.Context, tx pgx.Tx, p *payment) erro
 		WHERE id = $1 RETURNING deadline`, p.ID).Scan(&p.Deadline)
 }
 
-// claim takes the last 4 digits the customer wrote. The message may come later, so a number that
-// matches nothing yet waits for it; only a different number is a new try.
+// claim takes the last 4 digits the customer wrote, of the transaction number or of the mobile the
+// money came from: the customer may not know which of the two the store's message holds. The message
+// may come later, so a number that matches nothing yet waits for it; only a different number is a new try.
 func (s *server) claim(ctx context.Context, tx pgx.Tx, p *payment, last4 string) error {
 	last4 = digits(last4)
 	if len(last4) < 4 {
-		return invalid("last4 is the last 4 digits of the transaction number.")
+		return invalid("last4 is the last 4 digits of the transaction number, or of the mobile the money came from.")
 	}
 	last4 = last4[len(last4)-4:]
 	switch {
@@ -291,7 +292,7 @@ func (s *server) claim(ctx context.Context, tx pgx.Tx, p *payment, last4 string)
 			return apiError{http.StatusConflict, "no_tries", "No tries are left for this payment."}
 		}
 		// Many unpaid orders of one amount, each with its own guesses, could catch someone else's
-		// transfer: 100 of them in an hour can still take only one in 33.
+		// transfer: 100 of them in an hour can still take only one in 16.
 		var waiting int
 		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM payments WHERE store_id = $1 AND amount = $2 AND status IN ('pending', 'failed')
 			AND claims <> '{}' AND created_at > NOW() - INTERVAL '1 hour' AND id <> $3`, p.StoreID, p.Amount, p.ID).Scan(&waiting); err != nil {
@@ -324,9 +325,9 @@ func digits(s string) string {
 }
 
 // fits says when a transfer may pay a payment by itself: the exact amount, one of the numbers the
-// customer wrote, a message that came after the payment was asked for (10 minutes allow for a phone's
-// clock; money from before is for something else), and not the second message about one transfer.
-const fits = `p.store_id = t.store_id AND p.amount = t.amount AND p.claims && t.last4 AND p.status IN ('pending', 'failed')
+// customer wrote (the transaction's or the sender's mobile), a message that came after the payment was
+// asked for (10 minutes allow for a phone's clock; money from before is for something else), and not the second message about one transfer.
+const fits = `p.store_id = t.store_id AND p.amount = t.amount AND (p.claims && t.last4 OR t.from_last4 = ANY(p.claims)) AND p.status IN ('pending', 'failed')
 	AND p.expires_at > NOW() AND t.payment_id IS NULL AND NOT t.duplicate AND t.received_at >= p.created_at - INTERVAL '10 minutes'`
 
 // settle pays the payment if a transfer that is here already fits it.
@@ -359,9 +360,10 @@ func (s *server) settle(ctx context.Context, tx pgx.Tx, p *payment) error {
 // nobody can tell whose money it is.
 func (s *server) matchTransfer(ctx context.Context, tx pgx.Tx, store uuid.UUID, id string) (uuid.UUID, error) {
 	// The money of a payment the merchant confirmed by hand before its message came: it is used up
-	// there, or it would pay a second one.
+	// there, or it would pay a second one. A mobile is the same in every transfer of one customer, so by
+	// it only a message from before that confirmation counts, never the customer's next order.
 	if _, err := tx.Exec(ctx, `UPDATE transfers SET payment_id = (SELECT p.id FROM payments p WHERE p.store_id = transfers.store_id AND p.status = 'paid'
-			AND p.amount = transfers.amount AND p.claims && transfers.last4 AND transfers.received_at >= p.created_at - INTERVAL '10 minutes'
+			AND p.amount = transfers.amount AND (p.claims && transfers.last4 OR (transfers.from_last4 = ANY(p.claims) AND transfers.received_at <= p.paid_at + INTERVAL '10 minutes')) AND transfers.received_at >= p.created_at - INTERVAL '10 minutes'
 			AND NOT EXISTS (SELECT 1 FROM transfers u WHERE u.payment_id = p.id) ORDER BY p.created_at LIMIT 1)
 		WHERE store_id = $1 AND id = $2 AND payment_id IS NULL AND NOT duplicate`, store, id); err != nil {
 		return uuid.Nil, err

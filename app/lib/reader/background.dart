@@ -14,7 +14,7 @@ import 'receipts.dart';
 
 /// The background reader (owner, 2026-11-26): runs inside the always-on service (CocoService.kt)
 /// even when the app is closed. New SMS of the chosen senders wait in a queue on the phone; the
-/// reader takes the amount and the last 4 digits of each transfer and sends them to the server,
+/// reader takes the amount and the last 4 digits of each transfer's number and sender's mobile and sends them to the server,
 /// which matches them with the waiting payment. Without internet a transfer waits on the phone. The
 /// message itself never leaves it, and nothing here asks the merchant for anything.
 
@@ -123,6 +123,7 @@ class Reader {
       sender: sender,
       amountPiasters: clear ? read.amounts.single : 0,
       last4: clear ? read.last4 : const [],
+      fromLast4: read.from == null ? '' : last4Of(read.from!),
       receivedAt: at,
       state: clear ? ReceiptState.waiting : ReceiptState.unclear,
     ));
@@ -143,6 +144,7 @@ class Reader {
           'id': r.id,
           'amount': r.amountPiasters,
           'last4': r.last4,
+          if (r.fromLast4.isNotEmpty) 'from_last4': r.fromLast4,
           'sender': r.sender,
           'received_at': r.receivedAt.toUtc().toIso8601String(),
         }));

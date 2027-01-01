@@ -31,7 +31,7 @@ enum ReceiptState {
 String transferId(String sender, String body) => sha256.convert(utf8.encode('$sender|$body')).toString();
 
 class Receipt {
-  const Receipt({required this.id, required this.sender, required this.amountPiasters, required this.last4, required this.receivedAt, required this.state, this.label = ''});
+  const Receipt({required this.id, required this.sender, required this.amountPiasters, required this.last4, this.fromLast4 = '', required this.receivedAt, required this.state, this.label = ''});
   final String id;
   final String sender;
 
@@ -40,6 +40,9 @@ class Receipt {
 
   /// The last 4 digits of each possible transaction number in the message.
   final List<String> last4;
+
+  /// The last 4 digits of the mobile the money came from, empty when the message has none.
+  final String fromLast4;
   final DateTime receivedAt;
   final ReceiptState state;
 
@@ -47,7 +50,7 @@ class Receipt {
   final String label;
 
   Receipt moved(ReceiptState to, {String label = ''}) =>
-      Receipt(id: id, sender: sender, amountPiasters: amountPiasters, last4: last4, receivedAt: receivedAt, state: to, label: label);
+      Receipt(id: id, sender: sender, amountPiasters: amountPiasters, last4: last4, fromLast4: fromLast4, receivedAt: receivedAt, state: to, label: label);
 
   /// After the server's answer: it has the transfer, and says what it paid.
   Receipt answered(Map m) => m['payment_id'] == null ? moved(ReceiptState.sent) : moved(ReceiptState.matched, label: '${m['label'] ?? ''}');
@@ -57,6 +60,7 @@ class Receipt {
         'sender': sender,
         'amount': amountPiasters,
         'last4': last4,
+        'fromLast4': fromLast4,
         'receivedAt': receivedAt.toIso8601String(),
         'state': state.name,
         'label': label,
@@ -67,6 +71,7 @@ class Receipt {
         sender: m['sender'] as String,
         amountPiasters: m['amount'] as int,
         last4: [for (final n in m['last4'] as List) '$n'],
+        fromLast4: '${m['fromLast4'] ?? ''}',
         receivedAt: DateTime.parse('${m['receivedAt']}'),
         state: ReceiptState.values.byName('${m['state']}'),
         label: '${m['label'] ?? ''}',
@@ -78,7 +83,7 @@ class Receipt {
 List<Receipt> findReceipts(List<Receipt> all, String query) {
   final q = latinDigits(query).trim().toLowerCase();
   return all
-      .where((r) => [formatAmount(r.amountPiasters), formatAmount(r.amountPiasters).replaceAll(',', ''), ...r.last4, r.label, r.sender].any((v) => v.toLowerCase().contains(q)))
+      .where((r) => [formatAmount(r.amountPiasters), formatAmount(r.amountPiasters).replaceAll(',', ''), ...r.last4, r.fromLast4, r.label, r.sender].any((v) => v.toLowerCase().contains(q)))
       .toList();
 }
 

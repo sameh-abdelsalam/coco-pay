@@ -31,11 +31,11 @@ await sees('متجر <b>التجربة</b>');
 await sees('store@instapay');
 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page is wider than a phone');
 await page.getByRole('button', { name: 'تأكيد التحويل' }).click();
-await sees('اكتب آخر 4 أرقام من رقم العملية.');
+await sees('اكتب آخر 4 أرقام من رقم الموبايل أو من رقم العملية.');
 await page.locator('#last4').pressSequentially('٤٥٦١');
 await page.getByRole('button', { name: 'تأكيد التحويل' }).click();
 await sees('ننتظر وصول التحويل');
-await api('POST', '/v1/device/transfers', phone.key, { id: 'page-test-'.padEnd(32, '0'), amount: 50050, last4: ['4561'], sender: 'VF-Cash', received_at: new Date().toISOString() });
+await api('POST', '/v1/device/transfers', phone.key, { id: 'page-test-'.padEnd(32, '0'), amount: 50050, last4: ['6122'], from_last4: '4561', sender: 'VF-Cash', received_at: new Date().toISOString() });
 await sees('تم تأكيد الدفع');
 assert.equal(await page.getByRole('link', { name: 'العودة إلى المتجر' }).getAttribute('href'), 'https://example.com/thanks');
 
