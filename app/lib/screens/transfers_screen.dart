@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../language.dart';
 import '../reader/receipts.dart';
 import '../theme/coco_theme.dart';
 import '../widgets/list_row.dart';
@@ -37,11 +38,13 @@ class _TransfersScreenState extends State<TransfersScreen> {
     super.initState();
     _load();
     _timer = Timer.periodic(const Duration(seconds: 15), (_) => _load());
+    ReceiptLog.saved.addListener(_load);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    ReceiptLog.saved.removeListener(_load);
     super.dispose();
   }
 
@@ -72,8 +75,8 @@ class _TransfersScreenState extends State<TransfersScreen> {
           TextField(
             autofocus: true,
             onChanged: (v) => setState(() => _query = v),
-            decoration: const InputDecoration(
-              hintText: 'المبلغ أو آخر أرقام العملية أو الطلب',
+            decoration: InputDecoration(
+              hintText: tr('المبلغ أو آخر أرقام العملية أو الطلب', 'Amount, last digits or order'),
               prefixIcon: Icon(LucideIcons.search, size: 18, color: CocoColors.muted),
             ),
           ),
@@ -82,15 +85,15 @@ class _TransfersScreenState extends State<TransfersScreen> {
         if (log == null)
           const SizedBox.shrink()
         else if (log.receipts.isEmpty)
-          const EmptyCard(
+          EmptyCard(
             icon: LucideIcons.arrowLeftRight,
-            title: 'لا توجد تحويلات بعد',
-            message: 'عند وصول رسالة استلام من الجهات المختارة يقرأ الهاتف المبلغ وآخر أرقام العملية، ويظهر التحويل هنا.',
+            title: tr('لا توجد تحويلات بعد', 'No transfers yet'),
+            message: tr('عند وصول رسالة استلام من الجهات المختارة يقرأ الهاتف المبلغ وآخر أرقام العملية، ويظهر التحويل هنا.', 'When a receipt arrives from a sender you chose, the phone reads its amount and last digits and shows it here.'),
           )
         else if (found.isEmpty)
-          const EmptyCard(icon: LucideIcons.search, title: 'لا توجد نتائج', message: 'اكتب المبلغ أو آخر 4 أرقام من رقم العملية أو رقم الطلب.')
+          EmptyCard(icon: LucideIcons.search, title: tr('لا توجد نتائج', 'No results'), message: tr('اكتب المبلغ أو آخر 4 أرقام من رقم العملية أو رقم الطلب.', 'Type the amount, the last 4 digits of the transaction, or the order number.'))
         else ...[
-          _Section(title: 'التحويلات المقروءة', count: found.length),
+          _Section(title: tr('التحويلات المقروءة', 'Transfers read'), count: found.length),
           for (final r in found) _ReceiptCard(receipt: r),
         ],
       ]),
@@ -126,11 +129,11 @@ class _ReceiptCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = receipt;
     final (label, color, icon) = switch (r.state) {
-      ReceiptState.matched => (r.label.isEmpty ? 'تم التأكيد' : 'تم تأكيد ${r.label}', CocoColors.brand, LucideIcons.circleCheck),
-      ReceiptState.sent => ('وصل إلى المتجر', CocoColors.info, LucideIcons.check),
-      ReceiptState.waiting => ('ينتظر الإرسال', CocoColors.warning, LucideIcons.wifiOff),
-      ReceiptState.failed => ('لم يقبله الخادم', CocoColors.danger, LucideIcons.circleX),
-      ReceiptState.unclear => ('غير واضحة', CocoColors.text2, LucideIcons.messageSquare),
+      ReceiptState.matched => (r.label.isEmpty ? tr('تم التأكيد', 'Confirmed') : tr('تم تأكيد ${r.label}', 'Confirmed ${r.label}'), CocoColors.brand, LucideIcons.circleCheck),
+      ReceiptState.sent => (tr('وصل إلى المتجر', 'Sent to the store'), CocoColors.info, LucideIcons.check),
+      ReceiptState.waiting => (tr('ينتظر الإرسال', 'Waiting to be sent'), CocoColors.warning, LucideIcons.wifiOff),
+      ReceiptState.failed => (tr('لم يقبله الخادم', 'Refused by the server'), CocoColors.danger, LucideIcons.circleX),
+      ReceiptState.unclear => (tr('غير واضحة', 'Not clear'), CocoColors.text2, LucideIcons.messageSquare),
     };
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -146,8 +149,8 @@ class _ReceiptCard extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(r.state == ReceiptState.unclear ? 'رسالة استلام' : '${formatAmount(r.amountPiasters)} ج.م', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400)),
-            if (r.last4.isNotEmpty) Text('آخر أرقام العملية ${r.last4.join(' أو ')}', style: const TextStyle(fontSize: 13, color: CocoColors.text2)),
+            Text(r.state == ReceiptState.unclear ? tr('رسالة استلام', 'Receipt message') : pounds(formatAmount(r.amountPiasters)), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400)),
+            if (r.last4.isNotEmpty) Text('${tr('آخر أرقام العملية', 'Last digits')} ${r.last4.join(tr(' أو ', ' or '))}', style: const TextStyle(fontSize: 13, color: CocoColors.text2)),
             Text('${r.sender}  ${_time(r.receivedAt)}', style: const TextStyle(fontSize: 12, color: CocoColors.muted)),
           ]),
         ),

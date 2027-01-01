@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'language.dart';
 import 'link/link_screen.dart';
 import 'link/session.dart';
 import 'onboarding/intro_screen.dart';
@@ -101,8 +102,8 @@ class _CocoPayAppState extends State<CocoPayApp> with WidgetsBindingObserver {
       debugShowCheckedModeBanner: false,
       theme: cocoTheme(),
       builder: (_, child) => DecoratedBox(decoration: cocoGlow, child: child),
-      locale: const Locale('ar', 'EG'),
-      supportedLocales: const [Locale('ar', 'EG')],
+      locale: arabic ? const Locale('ar', 'EG') : const Locale('en'),
+      supportedLocales: const [Locale('ar', 'EG'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: ListenableBuilder(
         listenable: session,
@@ -168,10 +169,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
     if (state == AppLifecycleState.resumed) widget.session.perms.refresh();
   }
 
-  static const _items = [
-    NavItem(LucideIcons.house, 'الرئيسية'),
-    NavItem(LucideIcons.arrowLeftRight, 'التحويلات'),
-    NavItem(LucideIcons.settings, 'الإعدادات'),
+  static List<NavItem> get _items => [
+    NavItem(LucideIcons.house, tr('الرئيسية', 'Home')),
+    NavItem(LucideIcons.arrowLeftRight, tr('التحويلات', 'Transfers')),
+    NavItem(LucideIcons.settings, tr('الإعدادات', 'Settings')),
   ];
 
   @override

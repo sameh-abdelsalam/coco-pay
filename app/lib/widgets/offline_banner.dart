@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../language.dart';
 import '../theme/coco_theme.dart';
 
 /// A strip under the header while the phone has no internet (owner, 2026-11-26). The permanent
@@ -48,11 +49,11 @@ class _OfflineBannerState extends State<OfflineBanner> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 color: CocoColors.warningLight,
-                child: const Row(children: [
+                child: Row(children: [
                   Icon(LucideIcons.wifiOff, size: 18, color: CocoColors.warning),
                   SizedBox(width: 10),
                   Expanded(
-                    child: Text('لا يوجد اتصال بالإنترنت. تُحفظ رسائل التحويلات وتُرسل عند عودة الاتصال.',
+                    child: Text(tr('لا يوجد اتصال بالإنترنت. تُحفظ رسائل التحويلات وتُرسل عند عودة الاتصال.', 'No internet. Transfers are kept and sent when it is back.'),
                         style: TextStyle(fontSize: 13, color: CocoColors.warning, height: 1.5)),
                   ),
                 ]),

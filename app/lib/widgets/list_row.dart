@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../language.dart';
 import '../theme/coco_theme.dart';
 
 /// One tappable row inside a card: an icon box, a title, a short line and a trailing tag or chevron.
@@ -47,7 +48,7 @@ class ListRow extends StatelessWidget {
               child: Text(tag!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: CocoColors.brandLightText)),
             )
           else if (onTap != null && !danger)
-            const Icon(LucideIcons.chevronLeft, size: 18, color: CocoColors.muted),
+            Icon(arabic ? LucideIcons.chevronLeft : LucideIcons.chevronRight, size: 18, color: CocoColors.muted),
         ]),
       ),
     );

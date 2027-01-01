@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../demo.dart';
+import '../language.dart';
 import '../api/api_client.dart';
 import '../link/session.dart';
 import '../setup/setup_store.dart';
@@ -39,7 +41,7 @@ class Reader {
 
   static Future<ApiClient?> _linked() async {
     final link = await Link.saved();
-    return link == null ? null : ApiClient(link.server, key: link.key);
+    return link == null ? null : clientFor(link.server, link.key);
   }
 
   /// One pass: take the queue, read it, send what waits. Calls during a pass run once after it.
@@ -147,7 +149,7 @@ class Reader {
       }
       await api.put('/v1/device/health', {
         'app_version': appVersion,
-        ...await _permissions(),
+        ...await _smsAllowed(),
         'senders': log.senders,
         'waiting': log.receipts.where((r) => r.state == ReceiptState.waiting).length,
         'unclear': log.receipts.where((r) => r.state == ReceiptState.unclear).length,
@@ -158,9 +160,9 @@ class Reader {
     return null;
   }
 
-  Future<Map<String, bool>> _permissions() async {
+  Future<Map<String, bool>> _smsAllowed() async {
     try {
-      return {'sms': await Permission.sms.isGranted, 'battery': await Permission.ignoreBatteryOptimizations.isGranted};
+      return {'sms': await Permission.sms.isGranted};
     } catch (_) {
       return const {}; // cannot be read from here
     }
@@ -172,8 +174,8 @@ class Reader {
     final waiting = log.receipts.where((r) => r.state == ReceiptState.waiting).length;
     final line = switch (stopped?.code) {
       'unauthorized' => stopped!.message,
-      _ when waiting > 0 => 'تحويلات تنتظر الإرسال: $waiting',
-      _ when last != null => 'آخر تحويل: ${formatAmount(last.amountPiasters)} ج.م${last.state == ReceiptState.matched ? '، تم التأكيد' : ''}',
+      _ when waiting > 0 => tr('تحويلات تنتظر الإرسال: $waiting', 'Transfers waiting to be sent: $waiting'),
+      _ when last != null => tr('آخر تحويل: ', 'Last transfer: ') + pounds(formatAmount(last.amountPiasters)) + (last.state == ReceiptState.matched ? tr('، تم التأكيد', ', confirmed') : ''),
       _ => '',
     };
     try {

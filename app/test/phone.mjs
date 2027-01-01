@@ -63,9 +63,24 @@ const paid = async (p, what, seconds = 60) => {
 };
 
 sh('settings put global hide_error_dialogs 1'); // the emulator's own home screen may hang and cover the app
+
+// As Google's reviewer: an English phone, no store, no permission given. Then the trial is ended.
+sh(`monkey -p ${app} -c android.intent.category.LAUNCHER 1`);
+await tap('Skip');
+await tap('Try the app without linking');
+await tap('Try a sample message');
+await tap('Read the message');
+await until('the sample order confirmed', 30, () => screen().some((n) => /Order OR-\d{4} confirmed/.test(n.text)));
+await tap('OK');
+await tap('Settings');
+await tap('End the trial');
+await tap('End');
+await until('the linking page again', 30, () => screen().some((n) => n.text.includes('Scan the code')));
+step('trial: a sample message confirmed a sample order');
+sh(`cmd locale set-app-locales ${app} --locales ar-EG`); // the app alone, in Arabic
+
 sms(wallet, 'رصيد محفظتك 500 جنيه'); // so the wallet is in the phone's messages
 for (const p of ['READ_SMS', 'RECEIVE_SMS', 'POST_NOTIFICATIONS']) sh(`pm grant ${app} android.permission.${p}`);
-sh(`dumpsys deviceidle whitelist +${app}`);
 
 const { code } = await api('POST', '/v1/pair-codes', store.key);
 sh(`am start -a android.intent.action.VIEW -d 'cocopay://pair?server=http://10.0.2.2:8080&code=${code}'`);
@@ -88,6 +103,14 @@ const first = await payment('closed', 45000);
 sms(wallet, first.sms);
 await paid(first, 'app closed');
 
+// The phone asleep and saving its battery, with no battery permission asked for.
+sh('dumpsys battery unplug; input keyevent KEYCODE_SLEEP; dumpsys deviceidle force-idle');
+assert.match(sh('dumpsys deviceidle get deep'), /IDLE/, 'the phone is in deep sleep');
+const asleep = await payment('asleep', 52000);
+sms(wallet, asleep.sms);
+await paid(asleep, 'phone asleep', 120);
+sh('dumpsys deviceidle unforce; dumpsys battery reset; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
+
 // What is not a transfer, and a sender nobody chose, confirm nothing.
 const second = await payment('silent', 30000);
 sms('2222', second.sms);
@@ -95,7 +118,7 @@ sms(wallet, 'رصيد محفظتك 300 جنيه. الحد المتبقي للا�
 sms(wallet, first.sms);
 await sleep(15_000);
 assert.equal(await status(second), 'pending', 'a sender nobody chose confirmed a payment');
-assert.equal((await api('GET', '/v1/transfers', store.key)).data.length, 1, 'only the one transfer reached the server');
+assert.equal((await api('GET', '/v1/transfers', store.key)).data.length, 2, 'only the two transfers reached the server');
 step('silent: nothing confirmed, nothing sent');
 
 // No internet: the transfer waits on the phone and goes by itself when it is back.

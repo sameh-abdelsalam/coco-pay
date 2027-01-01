@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'numbers.dart';
@@ -84,7 +85,11 @@ List<Receipt> findReceipts(List<Receipt> all, String query) {
 class ReceiptLog {
   static const _receiptsKey = 'coco_transfers';
   static const _seenKey = 'coco_sms_seen';
-  static const _max = 300;
+  /// shortcut: a month of 60 transfers a day; a busier store's month report would miss its oldest.
+  static const _max = 2000;
+
+  /// Rung after this side of the app wrote the log (the background reader runs apart).
+  static final saved = ValueNotifier(0);
 
   List<Receipt> receipts = [];
 
@@ -100,13 +105,13 @@ class ReceiptLog {
     final p = await SharedPreferences.getInstance();
     await p.reload();
     final log = ReceiptLog();
-    List saved;
+    List stored;
     try {
-      saved = jsonDecode(p.getString(_receiptsKey) ?? '[]') as List;
+      stored = jsonDecode(p.getString(_receiptsKey) ?? '[]') as List;
     } catch (_) {
-      saved = const [];
+      stored = const [];
     }
-    for (final m in saved) {
+    for (final m in stored) {
       // One damaged entry is dropped; it must never stop the reader from reading every later one.
       try {
         log.receipts.add(Receipt.fromJson(m as Map));
@@ -125,6 +130,7 @@ class ReceiptLog {
     if (receipts.length > _max) receipts = [...receipts.take(_max), ...receipts.skip(_max).where((r) => r.state == ReceiptState.waiting)];
     await p.setString(_receiptsKey, jsonEncode([for (final r in receipts) r.toJson()]));
     if (seenTo != null) await p.setInt(_seenKey, seenTo!.millisecondsSinceEpoch);
+    saved.value++;
   }
 
   static Future<void> clear() async {

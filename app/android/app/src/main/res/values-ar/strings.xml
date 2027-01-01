@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">كوكو باي</string>
+    <string name="channel">تشغيل كوكو باي</string>
+    <string name="channel_why">إشعار ثابت يوضح أن التطبيق يعمل وحالة الاتصال</string>
+    <string name="running">كوكو باي يعمل</string>
+    <string name="offline">كوكو باي: لا يوجد اتصال بالإنترنت</string>
+    <string name="running_line">يتابع رسائل الاستلام ويؤكد التحويلات تلقائيًا.</string>
+    <string name="offline_line">تُحفظ رسائل التحويلات على الهاتف وتُرسل عند عودة الاتصال.</string>
+</resources>

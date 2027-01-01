@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:http/http.dart' as http;
 
+import '../language.dart';
+
 /// This app's version, sent with the phone's report (keep it equal to pubspec.yaml).
 const appVersion = '0.2.0';
 
@@ -25,12 +27,12 @@ class ApiError implements Exception {
   final int status;
 
   String get message => switch (code) {
-        'network' => 'تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجددًا.',
-        'bad_code' => 'الكود غير صحيح أو انتهت مدته. أنشئ كودًا جديدًا من لوحة المتجر.',
-        'unauthorized' => 'أُلغي ربط هذا الهاتف من المتجر. اربطه من جديد.',
-        'too_many_phones' => 'وصل المتجر إلى الحد الأقصى من الهواتف. ألغِ ربط هاتف قديم أولًا.',
-        'slow_down' => 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.',
-        _ => 'الخادم لا يرد الآن. حاول بعد قليل.',
+        'network' => tr('تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجددًا.', 'The server could not be reached. Check the internet and try again.'),
+        'bad_code' => tr('الكود غير صحيح أو انتهت مدته. أنشئ كودًا جديدًا من لوحة المتجر.', 'The code is wrong or has expired. Make a new one in the store dashboard.'),
+        'unauthorized' => tr('أُلغي ربط هذا الهاتف من المتجر. اربطه من جديد.', 'The store unlinked this phone. Link it again.'),
+        'too_many_phones' => tr('وصل المتجر إلى الحد الأقصى من الهواتف. ألغِ ربط هاتف قديم أولًا.', 'The store has reached its limit of phones. Unlink an old one first.'),
+        'slow_down' => tr('محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.', 'Too many tries. Wait a minute and try again.'),
+        _ => tr('الخادم لا يرد الآن. حاول بعد قليل.', 'The server is not answering now. Try again shortly.'),
       };
 
   @override
