@@ -61,5 +61,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(await said, answer);
     }
+    // A small phone with large letters: the words scroll, both answers stay in sight.
+    tester.view.physicalSize = const Size(360, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final said = agreeToReadMessages(context);
+    await tester.pumpAndSettle();
+    expect(find.text('لا أوافق').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('موافق').hitTestable());
+    await tester.pumpAndSettle();
+    expect(await said, isTrue);
   }, timeout: const Timeout(Duration(seconds: 30)));
 }

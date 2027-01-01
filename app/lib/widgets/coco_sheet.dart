@@ -9,7 +9,8 @@ import 'dots_spinner.dart';
 
 /// The app's one floating window: a white sheet that slides up from the bottom over a dimmed screen
 /// (the owner's reference, 2026-11-26). It always shows whole: it takes the height its content
-/// needs on any phone, scrolls only when the screen is too short, and keeps clear of the system bar.
+/// needs on any phone and keeps clear of the system bar. On a screen too short for it the words scroll and
+/// the buttons stay in sight.
 /// Every result, confirmation and progress step uses it; never a dialog, snackbar or alert.
 
 enum SheetTone { progress, success, error, info }
@@ -32,44 +33,56 @@ class CocoSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
     final danger = tone == SheetTone.error;
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(22, 12, 22, 22 + bottom),
+    return Padding(
+      padding: EdgeInsets.only(bottom: 22 + bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Center(
-          child: Container(width: 44, height: 5, decoration: BoxDecoration(color: CocoColors.border, borderRadius: BorderRadius.circular(CocoRadius.badge))),
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Center(
+                child: Container(width: 44, height: 5, decoration: BoxDecoration(color: CocoColors.border, borderRadius: BorderRadius.circular(CocoRadius.badge))),
+              ),
+              const SizedBox(height: 28),
+              Center(child: _Badge(tone: tone, icon: icon)),
+              const SizedBox(height: 22),
+              Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w500, color: CocoColors.text)),
+              if (message != null) ...[
+                const SizedBox(height: 8),
+                Text(message!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: CocoColors.text2, height: 1.7)),
+              ],
+              if (body != null) ...[const SizedBox(height: 18), body!],
+              if (tone == SheetTone.progress) const SizedBox(height: 18),
+            ]),
+          ),
         ),
-        const SizedBox(height: 28),
-        Center(child: _Badge(tone: tone, icon: icon)),
-        const SizedBox(height: 22),
-        Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w500, color: CocoColors.text)),
-        if (message != null) ...[
-          const SizedBox(height: 8),
-          Text(message!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: CocoColors.text2, height: 1.7)),
-        ],
-        if (body != null) ...[const SizedBox(height: 18), body!],
-        if (action != null) ...[
-          const SizedBox(height: 28),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: danger ? CocoColors.danger : CocoColors.brand, minimumSize: const Size.fromHeight(54)),
-            onPressed: onAction ?? () => Navigator.of(context).pop(true),
-            child: Text(action!),
-          ),
-        ],
-        if (secondary != null) ...[
-          const SizedBox(height: 10),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              foregroundColor: CocoColors.text,
-              side: const BorderSide(color: CocoColors.border),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CocoRadius.control)),
-              textStyle: const TextStyle(fontFamily: cocoFont, fontFamilyFallback: cocoFontFallback, fontSize: 16, fontWeight: FontWeight.w400),
-            ),
-            onPressed: onSecondary ?? () => Navigator.of(context).pop(false),
-            child: Text(secondary!),
-          ),
-        ],
-        if (tone == SheetTone.progress) const SizedBox(height: 18),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (action != null) ...[
+              const SizedBox(height: 28),
+              FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: danger ? CocoColors.danger : CocoColors.brand, minimumSize: const Size.fromHeight(54)),
+                onPressed: onAction ?? () => Navigator.of(context).pop(true),
+                child: Text(action!),
+              ),
+            ],
+            if (secondary != null) ...[
+              const SizedBox(height: 10),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(54),
+                  foregroundColor: CocoColors.text,
+                  side: const BorderSide(color: CocoColors.border),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CocoRadius.control)),
+                  textStyle: const TextStyle(fontFamily: cocoFont, fontFamilyFallback: cocoFontFallback, fontSize: 16, fontWeight: FontWeight.w400),
+                ),
+                onPressed: onSecondary ?? () => Navigator.of(context).pop(false),
+                child: Text(secondary!),
+              ),
+            ],
+          ]),
+        ),
       ]),
     );
   }

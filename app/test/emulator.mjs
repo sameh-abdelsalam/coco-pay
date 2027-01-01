@@ -23,7 +23,7 @@ export async function until(what, seconds, check) {
 /** Every element on the screen with its words and middle point. */
 export function screen() {
   try {
-    sh('uiautomator dump /sdcard/ui.xml');
+    sh('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml'); // a dump that fails must not leave the screen before it
     const plain = (s) => s.replace(/&#10;/g, '\n').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
     const seen = [...sh('cat /sdcard/ui.xml').matchAll(/<node [^>]*>/g)].map(([n]) => {
       const at = (k) => plain(n.match(new RegExp(` ${k}="([^"]*)"`))?.[1] ?? '');
