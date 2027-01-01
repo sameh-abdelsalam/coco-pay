@@ -1,0 +1,89 @@
+import 'package:coco_pay/reader/message.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// The wordings here are made up after the usual shapes of wallet and bank messages. Real ones, with
+// the personal parts changed, are added as they come (PLAN.md, stage 0).
+void main() {
+  void transfer(String body, int piasters, List<String> last4) {
+    final r = readMessage(body);
+    expect(r.kind, MessageKind.transfer, reason: body);
+    expect(r.amounts, [piasters], reason: body);
+    expect(r.last4, last4, reason: body);
+  }
+
+  void kind(MessageKind k, String body) => expect(readMessage(body).kind, k, reason: body);
+
+  test('a wallet message: the mobile and the balance are left out', () {
+    transfer('تم استلام مبلغ 450.00 جنيه من 01012345678 احمد علي. رقم العملية 012345678901 رصيدك الحالي 1,250.50 جنيه', 45000, ['8901']);
+    transfer('تم استلام مبلغ ١٬٢٠٠٫٥٠ جنيه من ٠١١٩٨٧٦٥٤٣٢. رقم العملية ٩٩٨٨٧٧٦٦٥٥٤٤ رصيدك الحالي ٢٬٤٥٠٫٥٠ جنيه', 120050, ['5544']);
+  });
+
+  test('a bank message: the account, the date and the time are left out', () {
+    transfer('تم إضافة تحويل لحظي بمبلغ 300 جم لحسابك رقم 100234567890 بتاريخ 04/12/2026 الساعة 10:33. رقم مرجعي 5566778899', 30000, ['8899']);
+    transfer('تم إضافة 750ج.م إلى حسابك ***1234 يوم 04-12. الرقم المرجعي للعملية هو: 5566127734. الرصيد المتاح 1900 ج.م', 75000, ['7734']);
+  });
+
+  test('English messages', () {
+    transfer('You have received EGP 1,500.00 from Ahmed Ali. Ref: 445566778899. Your balance is EGP 9,000.25', 150000, ['8899']);
+    transfer('Your account XX1234 was credited with EGP450 on 04/12/26 10:33. Transaction ID FT2600123456. Available balance EGP 1,450', 45000, ['3456']);
+    transfer('Ahmed sent you 200 LE. Reference number 9988776655', 20000, ['6655']);
+  });
+
+  test('the order of the words does not matter', () {
+    transfer('رقم العملية 998877665544: رصيدك 2450 جنيه بعد استلام مبلغ 500 جنيه من 01012345678', 50000, ['5544']);
+  });
+
+  test('an 11-digit transaction number that looks like a mobile counts when it is named', () {
+    transfer('تم استلام مبلغ 80 جنيه من 01012345678. رقم العملية 01098765432', 8000, ['5432']);
+  });
+
+  test('a long number without a name is taken only when none is named', () {
+    transfer('تم استلام 500 جنيه 998877665544', 50000, ['5544']);
+    transfer('تم استلام 500 جنيه. 123456789012. رقم العملية 998877665544', 50000, ['5544']);
+  });
+
+  test('fees are not the amount, and an amount written twice is one', () {
+    transfer('تم استلام مبلغ 500 جنيه برسوم 1 جنيه. رقم العملية 998877665544', 50000, ['5544']);
+    transfer('استلام 500 جنيه: تم إضافة مبلغ 500.00 جنيه لرصيدك. رقم العملية 998877665544', 50000, ['5544']);
+  });
+
+  test('a transfer to the merchant and one from the merchant are told apart', () {
+    transfer('تم تحويل مبلغ 500 جنيه إلى حسابك. رقم المرجع 998877665544', 50000, ['5544']);
+    kind(MessageKind.other, 'تم تحويل مبلغ 500 جنيه إلى 01012345678. رقم العملية 998877665544');
+    kind(MessageKind.other, 'تم خصم 500 جنيه من حسابك. رقم العملية 998877665544');
+    kind(MessageKind.other, 'You have sent EGP 500 to 01012345678. Ref 998877665544');
+  });
+
+  test('codes, offers and balances are not transfers', () {
+    kind(MessageKind.other, 'رمز التحقق الخاص بك هو 482133');
+    kind(MessageKind.other, 'عرض خاص: اشحن بمبلغ 100 جنيه واحصل على 50 جنيه. كود 123456');
+    kind(MessageKind.other, 'رصيدك الحالي 1,250.50 جنيه. رقم العملية 012345678901');
+  });
+
+  test('a message that failed, waits, or goes both ways never confirms by itself', () {
+    kind(MessageKind.review, 'لم يتم استلام مبلغ 500 جنيه. رقم العملية 998877665544');
+    kind(MessageKind.review, 'سيتم إضافة مبلغ 500 جنيه لحسابك. رقم العملية 998877665544');
+    kind(MessageKind.review, 'تم استلام طلب سحب مبلغ 500 جنيه. رقم العملية 998877665544');
+    kind(MessageKind.review, 'Your incoming transfer of EGP 500 is pending. Ref 998877665544');
+  });
+
+  test('two amounts, no number or an amount that is not exact go to the merchant', () {
+    final two = readMessage('تم إضافة 750 جنيه، 1,900 جنيه، رقم مرجعي 5566127734');
+    expect(two.kind, MessageKind.review);
+    expect(two.amounts, [75000, 190000]);
+    expect(two.last4, ['7734']);
+    kind(MessageKind.review, 'تم استلام مبلغ 500 جنيه');
+    kind(MessageKind.review, 'تم استلام مبلغ 450,50 جنيه. رقم العملية 998877665544');
+    kind(MessageKind.review, 'تم استلام مبلغ -500 جنيه. رقم العملية 998877665544');
+  });
+
+  test('an unknown wording with an amount and a number is shown, not lost', () {
+    kind(MessageKind.review, 'حوالة جديدة 500 جنيه. رقم العملية 998877665544');
+  });
+
+  test('only 4 digits of each number are given for sending', () {
+    final r = readMessage('تم استلام مبلغ 500 جنيه. رقم العملية 998877665544، رقم مرجعي 112233445566');
+    expect(r.last4, ['5544', '5566']);
+    expect(r.numbers, ['998877665544', '112233445566']);
+  });
+}
