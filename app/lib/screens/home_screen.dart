@@ -1,20 +1,16 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../auth/session.dart';
-import '../theme/coco_theme.dart';
-import '../setup/permissions.dart';
+import '../demo.dart';
+import '../language.dart';
+import '../link/session.dart';
 import '../setup/permissions_screen.dart';
 import '../setup/senders_screen.dart';
-import '../setup/setup_store.dart';
-import '../setup/sim_flow.dart';
-import '../templates/mark_screen.dart';
-import '../templates/templates_screen.dart';
+import '../theme/coco_theme.dart';
 import '../reader/receipts.dart';
-import '../widgets/account_card.dart';
+import '../widgets/coco_sheet.dart';
 import '../widgets/list_row.dart';
+import '../widgets/live_log.dart';
 
 /// The home screen: whether automatic confirmation runs on this phone, and the steps to turn it on.
 class HomeScreen extends StatelessWidget {
@@ -23,27 +19,75 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final m = session.merchant!;
     final setup = session.setup;
-    return ListenableBuilder(listenable: Listenable.merge([setup, session.perms]), builder: (context, _) => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 120), children: [
-      AccountCard(merchant: m),
-      const SizedBox(height: 12),
-      _StatusCard(session: session),
-      const SizedBox(height: 12),
-      _StepsCard(
-        done: setup.simDone && setup.sendersDone && setup.templatesDone,
-        children: [
-          const ListRow(icon: LucideIcons.circleCheck, title: 'تسجيل الدخول', subtitle: 'الهاتف مرتبط بحساب المتجر', tag: 'تم'),
-          ListRow(icon: LucideIcons.smartphone, title: 'اختيار شريحة الاستلام', subtitle: setup.simDone ? null : 'الرقم المضاف في إعدادات الدفع', value: setup.simDone ? setup.sims.map(simLabel).join('  |  ') : null, tag: setup.simDone ? 'تم' : null, onTap: () => manageWalletSims(context, session, setup)),
-          ListRow(icon: LucideIcons.inbox, title: 'اختيار جهة الرسائل', subtitle: setup.sendersDone ? null : 'مثل فودافون كاش أو انستا باي', value: setup.sendersDone ? setup.senders.join('، ') : null, tag: setup.sendersDone ? 'تم' : null, onTap: () => openSendersScreen(context, setup)),
-          ListRow(icon: LucideIcons.bellRing, title: 'تطبيقات الإشعارات', subtitle: 'مثل انستا باي وتطبيقات البنوك', tag: session.perms.granted[PermId.notificationAccess] == true ? 'مفعّلة' : null, onTap: () => openNotificationAppsScreen(context, setup, session.perms)),
-          ListRow(icon: LucideIcons.textSelect, title: 'تحديد المبلغ ورقم العملية', subtitle: setup.templatesDone ? null : (setup.sendersWithoutTemplate.isEmpty ? 'من رسالة استلام حقيقية' : 'ينقص قالب لجهة: ${setup.sendersWithoutTemplate.join('، ')}'), value: setup.templatesDone ? 'قوالب محفوظة: ${setup.receiptTemplates}' : null, tag: setup.templatesDone ? 'تم' : null, onTap: () => setup.templatesDone ? openTemplatesScreen(context, setup) : openMarkScreen(context, setup)),
-        ],
-      ),
-      const SizedBox(height: 12),
-      const _ReportCard(),
-    ]));
+    final link = session.link;
+    if (link == null) return const SizedBox(); // just unlinked, while the page fades out
+    return ListenableBuilder(
+      listenable: Listenable.merge([setup, session.perms]),
+      builder: (context, _) => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 120), children: [
+        if (session.demo) ...[const _DemoCard(), const SizedBox(height: 12)],
+        _StatusCard(session: session),
+        const SizedBox(height: 12),
+        CocoCard(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Column(children: [
+            ListRow(icon: LucideIcons.store, title: tr('المتجر المرتبط', 'Linked store'), value: session.demo ? link.storeName : '${link.store}\n${link.host}', tag: tr('مربوط', 'Linked')),
+            ListRow(
+              icon: LucideIcons.inbox,
+              title: tr('جهات الرسائل المعتمدة', 'Trusted senders'),
+              subtitle: setup.senders.isEmpty ? tr('اختر المحفظة أو البنك الذي يرسل رسائل الاستلام', 'Choose the wallet or bank that sends the receipts') : null,
+              value: setup.senders.isEmpty ? null : setup.senders.join('، '),
+              tag: setup.senders.isEmpty ? null : tr('تم', 'Done'),
+              onTap: () => openSendersScreen(context, setup),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        const _ReportCard(),
+      ]),
+    );
   }
+}
+
+/// The trial: one tap shows a wallet's message, then the transfer read from it and its order.
+class _DemoCard extends StatelessWidget {
+  const _DemoCard();
+
+  Future<void> _try(BuildContext context) async {
+    final now = DateTime.now();
+    final message = demoMessage(now);
+    final read = await showCocoSheet<bool>(
+      context,
+      CocoSheet(tone: SheetTone.info, icon: LucideIcons.messageSquare, title: tr('رسالة مثال من المحفظة', "A wallet's sample message"), message: message, action: tr('اقرأ الرسالة', 'Read the message')),
+    );
+    if (read != true) return;
+    final r = await readDemoMessage(message, now);
+    if (!context.mounted) return;
+    await showCocoSheet<void>(
+      context,
+      CocoSheet(
+        tone: SheetTone.success,
+        title: tr('تم تأكيد الطلب ${r.label}', 'Order ${r.label} confirmed'),
+        message: '${tr('المبلغ', 'Amount')} ${pounds(formatAmount(r.amountPiasters))}\n${tr('آخر أرقام العملية', 'Last digits')} ${r.last4.join()}',
+        action: tr('حسنًا', 'OK'),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => CocoCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tr('وضع التجربة', 'Trial'), style: const TextStyle(fontSize: 17)),
+          const SizedBox(height: 2),
+          Text(
+            tr('المتجر والطلبات أمثلة، ولا يخرج شيء من هاتفك. جرّب رسالة مثال، أو اختر جهة رسائل وسيقرأ التطبيق رسائلها الجديدة.',
+                'The store and its orders are samples, and nothing leaves your phone. Try a sample message, or choose a sender and the app reads its new messages.'),
+            style: const TextStyle(fontSize: 13, color: CocoColors.text2, height: 1.5),
+          ),
+          const SizedBox(height: 14),
+          FilledButton(onPressed: () => _try(context), child: Text(tr('جرّب رسالة مثال', 'Try a sample message'))),
+        ]),
+      );
 }
 
 /// Whether automatic confirmation runs, organized (owner, 2026-11-26): a state icon, the title and
@@ -56,8 +100,7 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final perms = session.perms;
-    final setup = session.setup;
-    final steps = [true, perms.allGranted, setup.simDone, setup.sendersDone, setup.templatesDone];
+    final steps = [true, perms.allGranted, session.setup.senders.isNotEmpty];
     final done = steps.where((s) => s).length;
     final ready = done == steps.length;
     const amber = CocoColors.warning;
@@ -73,9 +116,9 @@ class _StatusCard extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ready ? 'التأكيد التلقائي جاهز' : 'التأكيد التلقائي غير مفعّل', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400)),
+              Text(ready ? tr('القراءة تعمل', 'Reading is on') : tr('القراءة لم تبدأ بعد', 'Reading has not started'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w400)),
               const SizedBox(height: 2),
-              Text(ready ? 'تُقرأ رسائل الاستلام وتُطابق مع الطلبات.' : 'أكمل الخطوات ليبدأ الهاتف في قراءة رسائل المحفظة.',
+              Text(ready ? tr('يقرأ الهاتف رسائل الاستلام ويؤكد الطلبات المطابقة.', 'The phone reads receipt messages and confirms the matching orders.') : tr('امنح الصلاحيات واختر جهات الرسائل لتبدأ القراءة.', 'Give the permissions and choose the senders to start.'),
                   style: const TextStyle(fontSize: 13, color: CocoColors.text2, height: 1.5)),
             ]),
           ),
@@ -96,7 +139,7 @@ class _StatusCard extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: () => openPermissionsScreen(context, perms),
             icon: const Icon(LucideIcons.shieldAlert, size: 18, color: amber),
-            label: Text('عرض الصلاحيات الناقصة (${perms.missing})'),
+            label: Text(tr('عرض الصلاحيات الناقصة (${perms.missing})', 'Show missing permissions (${perms.missing})')),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
               foregroundColor: CocoColors.text,
@@ -112,47 +155,8 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
-/// The setup steps, opened and closed by a tap on the head (owner, 2026-12-04); open until every
-/// step is done.
-class _StepsCard extends StatefulWidget {
-  const _StepsCard({required this.done, required this.children});
-  final bool done;
-  final List<Widget> children;
-
-  @override
-  State<_StepsCard> createState() => _StepsCardState();
-}
-
-class _StepsCardState extends State<_StepsCard> {
-  late bool _open = !widget.done;
-
-  @override
-  Widget build(BuildContext context) => CocoCard(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          InkWell(
-            onTap: () => setState(() => _open = !_open),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Row(children: [
-                const Expanded(child: Text('خطوات التفعيل', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400))),
-                if (widget.done) const Padding(padding: EdgeInsetsDirectional.only(end: 8), child: Icon(LucideIcons.circleCheck, size: 18, color: CocoColors.brand)),
-                AnimatedRotation(turns: _open ? 0.5 : 0, duration: CocoMotion.base, child: const Icon(LucideIcons.chevronDown, size: 20, color: CocoColors.text2)),
-              ]),
-            ),
-          ),
-          AnimatedSize(
-            duration: CocoMotion.base,
-            curve: CocoMotion.curve,
-            alignment: Alignment.topCenter,
-            child: _open ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...widget.children, const SizedBox(height: 4)]) : const SizedBox(width: double.infinity),
-          ),
-        ]),
-      );
-}
-
-/// A short report of what this phone read today (owner, 2026-12-04): the amounts and transfers that
-/// confirmed an order, and those not confirmed yet. Read from the phone's own log.
+/// A short report of what this phone read today, in 7 days or in 30 (owner, 2026-12-04 and 2027-01-01): the amounts and transfers that
+/// confirmed an order, out of all it read. Read from the phone's own log.
 class _ReportCard extends StatefulWidget {
   const _ReportCard();
 
@@ -160,45 +164,42 @@ class _ReportCard extends StatefulWidget {
   State<_ReportCard> createState() => _ReportCardState();
 }
 
-class _ReportCardState extends State<_ReportCard> {
-  ReceiptLog? _log;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-    // Read again like the transfers page, so a match made while the page is open shows.
-    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _load());
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  void _load() => ReceiptLog.load().then((l) {
-        if (mounted) setState(() => _log = l);
-      });
+class _ReportCardState extends State<_ReportCard> with LiveLog {
+  int _days = 1;
 
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final today = (_log?.receipts ?? const <Receipt>[]).where((r) => r.receivedAt.year == now.year && r.receivedAt.month == now.month && r.receivedAt.day == now.day).toList();
-    final confirmed = today.where((r) => r.state == ReceiptState.matched).toList();
-    final open = today.where((r) => r.state == ReceiptState.sent || r.state == ReceiptState.waiting).toList();
+    final from = DateTime(now.year, now.month, now.day - _days + 1); // whole days, today included
+    final read = (log?.receipts ?? const <Receipt>[]).where((r) => !r.receivedAt.isBefore(from) && r.state != ReceiptState.unclear).toList();
+    final confirmed = read.where((r) => r.state == ReceiptState.matched).toList();
     int sum(List<Receipt> l) => l.fold(0, (s, r) => s + r.amountPiasters);
     return CocoCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('تقرير اليوم', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
+        Text(tr('تقرير التحويلات', 'Transfers report'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w400)),
+        const SizedBox(height: 10),
+        Row(children: [
+          for (final (days, label) in [(1, tr('اليوم', 'Today')), (7, tr('7 أيام', '7 days')), (30, tr('30 يومًا', '30 days'))]) ...[
+            if (days > 1) const SizedBox(width: 8),
+            Expanded(
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                  backgroundColor: days == _days ? CocoColors.brandLight : CocoColors.surface2,
+                  foregroundColor: days == _days ? CocoColors.brandLightText : CocoColors.text2,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CocoRadius.control)),
+                ),
+                onPressed: () => setState(() => _days = days),
+                child: Semantics(selected: days == _days, child: Text(label)),
+              ),
+            ),
+          ],
+        ]),
         const SizedBox(height: 12),
-        _ReportLine(icon: LucideIcons.circleCheck, color: CocoColors.brand, label: 'تحويلات أكدت طلبات', count: confirmed.length, amount: sum(confirmed)),
+        _ReportLine(icon: LucideIcons.circleCheck, color: CocoColors.brand, label: tr('تحويلات أكدت طلبات', 'Confirmed an order'), count: confirmed.length, amount: sum(confirmed)),
         const SizedBox(height: 10),
-        _ReportLine(icon: LucideIcons.clock, color: CocoColors.warning, label: 'تحويلات لم تؤكد طلبًا بعد', count: open.length, amount: sum(open)),
-        const SizedBox(height: 10),
-        _ReportLine(icon: LucideIcons.receipt, color: CocoColors.text2, label: 'كل التحويلات المقروءة', count: today.length, amount: sum(today)),
+        _ReportLine(icon: LucideIcons.receipt, color: CocoColors.text2, label: tr('كل التحويلات المقروءة', 'All transfers read'), count: read.length, amount: sum(read)),
       ]),
     );
   }
@@ -217,6 +218,6 @@ class _ReportLine extends StatelessWidget {
         Icon(icon, size: 18, color: color),
         const SizedBox(width: 8),
         Expanded(child: Text('$label ($count)', style: const TextStyle(fontSize: 14, color: CocoColors.text))),
-        Text('${formatAmount(amount)} ج.م', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400)),
+        Text(pounds(formatAmount(amount)), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400)),
       ]);
 }

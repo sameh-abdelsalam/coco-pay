@@ -18,6 +18,21 @@ void main() {
     transfer('تم استلام مبلغ ١٬٢٠٠٫٥٠ جنيه من ٠١١٩٨٧٦٥٤٣٢. رقم العملية ٩٩٨٨٧٧٦٦٥٥٤٤ رصيدك الحالي ٢٬٤٥٠٫٥٠ جنيه', 120050, ['5544']);
   });
 
+  test('the mobile the money came from is known, never the wallet of the merchant', () {
+    String? from(String body) => readMessage(body).from;
+    // Vodafone Cash about a transfer from InstaPay: the customer's own transaction number is another one.
+    const instapay = 'تم استلام مبلغ 5.00 جنيه من 01012340657؛\nالمسجل بإسم احمد علي محمد\nعلى رقم محفظتك 01098769999 بتاريخ 23:10 27-01-01.\nرصيدك الحالي: 5.50 جنيه\nرقم العملية: 027500006122\n تقدر تتابع كل مصروفاتك من تاريخ المعاملات على أبلكيشن أنا فودافون http://vf.eg/vfcash';
+    transfer(instapay, 500, ['6122']);
+    expect(from(instapay), '01012340657');
+    expect(from('تم استلام مبلغ 450 جنيه من رقم 00201012345678. رقم العملية 998877665544'), '01012345678');
+    expect(from('تم استلام مبلغ 450 جنيه من احمد علي ٠١٠١٢٣٤٥٦٧٨. رقم العملية 998877665544'), '01012345678');
+    expect(from('You have received EGP 450 from 01012345678. Ref 998877665544'), '01012345678');
+    expect(from('تم استلام مبلغ 450 جنيه على رقم محفظتك 01098769999. رقم العملية 998877665544'), isNull);
+    expect(from('تم استلام مبلغ 450 جنيه من احمد علي على محفظتك 01098769999. رقم العملية 998877665544'), isNull);
+    expect(from('You have received EGP 450 from Ahmed to your wallet 01098769999. Ref 998877665544'), isNull);
+    expect(from('تم استلام مبلغ 450 جنيه. رقم العملية 01098765432'), isNull);
+  });
+
   test('a bank message: the account, the date and the time are left out', () {
     transfer('تم إضافة تحويل لحظي بمبلغ 300 جم لحسابك رقم 100234567890 بتاريخ 04/12/2026 الساعة 10:33. رقم مرجعي 5566778899', 30000, ['8899']);
     transfer('تم إضافة 750ج.م إلى حسابك ***1234 يوم 04-12. الرقم المرجعي للعملية هو: 5566127734. الرصيد المتاح 1900 ج.م', 75000, ['7734']);

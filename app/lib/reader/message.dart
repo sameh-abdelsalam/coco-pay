@@ -16,14 +16,17 @@ enum MessageKind {
 }
 
 class ReadMessage {
-  const ReadMessage(this.kind, {this.amounts = const [], this.numbers = const []});
+  const ReadMessage(this.kind, {this.amounts = const [], this.numbers = const [], this.from});
   final MessageKind kind;
 
   /// In whole piasters; exactly one when [kind] is transfer.
   final List<int> amounts;
 
-  /// The possible transaction numbers, whole. Only their [last4] leave the phone.
+  /// The possible transaction numbers, whole. Only their last 4 digits leave the phone.
   final List<String> numbers;
+
+  /// The mobile the money came from, when the message names exactly one.
+  final String? from;
 
   List<String> get last4 => {for (final n in numbers) last4Of(n)}.toList();
 }
@@ -83,6 +86,9 @@ final _numberBefore = RegExp(
 final _accountBefore = RegExp(r'(حساب|بطاق|كارت|محفظ|المنتهي|ينتهي|\b(card|account|a/c|acct|wallet|ending))[^\d.]{0,16}$');
 final _balance = RegExp(r'الرصيد|(?<!(الي|في|علي) )(?<!ل)رصيد|المتاح|(?<!to your )\b(balance|bal|available)\b');
 final _fee = RegExp(r'رسوم|عموله|مصاريف|\b(fees?|charges?|commission)\b');
+/// "from 010...", with at most a name between; "your wallet 010..." is the merchant's own.
+final _fromBefore = RegExp(r'(^| )(من|المرسل|from|sender)(?![ء-ي\w])[^\d.]{0,40}$');
+final _ownBefore = RegExp(r'(محفظت|حساب|رقم)ك|(^| )(الي|علي رقم) |\b(your|to)\b');
 final _helpLine = RegExp(r'(استفسار|اتصل|خدمه العملاء|الخط الساخن|شكوي|\b(call|contact|hotline|support))[^\d.]{0,20}$');
 final _landline = RegExp(r'^(0[23]\d{8}|0[4-9]\d{8}|0?[89]00\d{6,7})$');
 final _amountWord = RegExp(r'مبلغ|قيمه|استلام|اضافه|ايداع|\b(amount|received|credited)\b');
@@ -94,6 +100,7 @@ ReadMessage readMessage(String body) {
   final amounts = <int>{};
   final labelled = <String>{};
   final bare = <String>{};
+  final senders = <String>{};
   var unreadable = false;
   var from = 0; // where the words belonging to the next number start
 
@@ -126,7 +133,9 @@ ReadMessage readMessage(String body) {
       from = end + (after?.end ?? 0);
       continue;
     }
-    if (notPaid || phoneOf(run.replaceFirst(RegExp('^00'), '')) != null || _accountBefore.hasMatch(before)) continue;
+    final mobile = phoneOf(run.replaceFirst(RegExp('^00'), ''));
+    if (mobile != null && _fromBefore.hasMatch(before) && !_ownBefore.hasMatch(before.substring(_lastOf(_fromBefore, before))) && !_helpLine.hasMatch(before)) senders.add(mobile);
+    if (notPaid || mobile != null || _accountBefore.hasMatch(before)) continue;
     // A help line is the same in every message, so its last digits would prove nothing.
     if (_landline.hasMatch(run) || _helpLine.hasMatch(before)) continue;
     if (run.replaceAll(RegExp(r'\D'), '').length >= 6) {
@@ -137,7 +146,7 @@ ReadMessage readMessage(String body) {
 
   // A number named as the transaction number wins over any other long number in the message.
   final numbers = (labelled.isNotEmpty ? labelled : bare).toList();
-  ReadMessage result(MessageKind k) => ReadMessage(k, amounts: k == MessageKind.other ? const [] : amounts.toList(), numbers: k == MessageKind.other ? const [] : numbers);
+  ReadMessage result(MessageKind k) => ReadMessage(k, amounts: k == MessageKind.other ? const [] : amounts.toList(), numbers: k == MessageKind.other ? const [] : numbers, from: k == MessageKind.transfer && senders.length == 1 ? senders.single : null);
 
   final toMerchant = _toMerchant.hasMatch(t);
   final incoming = toMerchant || _in.hasMatch(t);

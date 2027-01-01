@@ -23,7 +23,7 @@ import androidx.core.content.ContextCompat
 /**
  * Keeps CoCo Pay running for good (owner, 2026-11-26): a foreground service with a permanent
  * notification that says it is working, and says so when the internet is cut. It restarts after a
- * reboot while the merchant is signed in. Reading receipts will run inside it (phase P4).
+ * reboot while the phone is linked. Reading runs inside it.
  */
 class CocoService : Service() {
     private var callback: ConnectivityManager.NetworkCallback? = null
@@ -38,8 +38,8 @@ class CocoService : Service() {
         super.onCreate()
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "تشغيل CoCo Pay", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "إشعار ثابت يوضح أن التطبيق يعمل وحالة الاتصال"
+            NotificationChannel(CHANNEL, getString(R.string.channel), NotificationManager.IMPORTANCE_LOW).apply {
+                description = getString(R.string.channel_why)
                 setShowBadge(false)
             },
         )
@@ -63,8 +63,8 @@ class CocoService : Service() {
 
     /**
      * The background reader: the app's Dart code (backgroundMain in lib/reader/background.dart) in
-     * its own engine, alive while the service runs. It takes the queued messages, reads them with the
-     * templates and sends them to the API, and sets the notification's last line.
+     * its own engine, alive while the service runs. It takes the queued messages, reads the
+     * amount and the last digits of each, sends them to the server, and sets the notification's last line.
      */
     private fun startReader() {
         val loader = io.flutter.FlutterInjector.instance().flutterLoader()
@@ -79,10 +79,6 @@ class CocoService : Service() {
                     "smsSince" -> result.success(
                         SmsInbox.since(applicationContext, call.argument<List<String>>("senders") ?: emptyList(), call.argument<Number>("since")?.toLong() ?: Long.MAX_VALUE)
                     )
-                    "notificationAccess" -> result.success(
-                        if (NotificationApps.chosenLabels(applicationContext).isEmpty()) null
-                        else androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(applicationContext).contains(packageName)
-                    )
                     "status" -> { line = call.argument<String>("line") ?: ""; update(online); result.success(null) }
                     else -> result.notImplemented()
                 }
@@ -94,6 +90,12 @@ class CocoService : Service() {
         engine = e
     }
 
+    private fun stopReader() {
+        bg = null
+        engine?.destroy()
+        engine = null
+    }
+
     private fun drainNow() {
         bg?.invokeMethod("drain", null)
     }
@@ -102,8 +104,7 @@ class CocoService : Service() {
 
     override fun onDestroy() {
         instance = null
-        engine?.destroy()
-        engine = null
+        stopReader()
         callback?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
         super.onDestroy()
     }
@@ -129,11 +130,11 @@ class CocoService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(if (online) "CoCo Pay يعمل" else "CoCo Pay: لا يوجد اتصال بالإنترنت")
+            .setSmallIcon(R.drawable.ic_status)
+            .setContentTitle(getString(if (online) R.string.running else R.string.offline))
             .setContentText(
-                if (online) line.ifEmpty { "يتابع رسائل المحفظة ويؤكد التحويلات تلقائيًا." }
-                else "تُحفظ رسائل التحويلات على الهاتف وتُرسل عند عودة الاتصال.",
+                if (online) line.ifEmpty { getString(R.string.running_line) }
+                else getString(R.string.offline_line),
             )
             .setColor(0xFFC6F432.toInt())
             .setOngoing(true)
@@ -155,10 +156,13 @@ class CocoService : Service() {
             ContextCompat.startForegroundService(context, Intent(context, CocoService::class.java))
         }
 
-        /** Stops it for good (sign-out). */
+        /** Stops it for good (unlinked). */
         fun stop(context: Context) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ON, false).apply()
             Inbox.clear(context)
+            // At once: Android stops the service later, and a pass still running would write the old
+            // store's transfers back after they are cleared.
+            instance?.stopReader()
             context.stopService(Intent(context, CocoService::class.java))
         }
 
@@ -183,7 +187,7 @@ class CocoService : Service() {
     }
 }
 
-/** Starts the service again after the phone restarts or the app is updated, while the merchant is signed in. */
+/** Starts the service again after the phone restarts or the app is updated, while the phone is linked. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return

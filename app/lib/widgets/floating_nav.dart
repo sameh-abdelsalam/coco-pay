@@ -90,9 +90,9 @@ class _FloatingNavState extends State<FloatingNav> with SingleTickerProviderStat
   Widget _tab(int i, double on) {
     final color = Color.lerp(CocoColors.onBrand, CocoColors.brand, on)!;
     return Semantics(
+      container: true,
       button: true,
       selected: i == widget.index,
-      label: widget.items[i].label,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => widget.onTap(i),

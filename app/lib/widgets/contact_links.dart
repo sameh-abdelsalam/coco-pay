@@ -3,6 +3,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../language.dart';
 import '../theme/coco_theme.dart';
 
 /// The platform's contact links (owner, 2026-11-26): WhatsApp with its official icon and brand
@@ -18,6 +19,10 @@ class CocoContacts {
 
 const cocoContacts = CocoContacts(whatsapp: '201035036657', facebook: 'https://www.facebook.com/CocoOrders', website: 'https://cocoorders.com');
 
+const privacyUrl = 'https://cocoorders.com/coco-pay-privacy';
+
+void openPrivacy() => launchUrl(Uri.parse(privacyUrl), mode: LaunchMode.externalApplication).ignore();
+
 class ContactLinks extends StatelessWidget {
   const ContactLinks({super.key});
 
@@ -25,12 +30,12 @@ class ContactLinks extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = cocoContacts;
     final links = [
-      if (c.whatsapp.isNotEmpty) (FontAwesomeIcons.whatsapp, const Color(0xFF25D366), 'واتساب', 'https://wa.me/${c.whatsapp}'),
-      if (c.facebook.isNotEmpty) (FontAwesomeIcons.facebookF, const Color(0xFF1877F2), 'فيسبوك', c.facebook),
-      if (c.website.isNotEmpty) (LucideIcons.globe, CocoColors.text, 'الموقع', c.website),
+      if (c.whatsapp.isNotEmpty) (FontAwesomeIcons.whatsapp, const Color(0xFF25D366), tr('واتساب', 'WhatsApp'), 'https://wa.me/${c.whatsapp}'),
+      if (c.facebook.isNotEmpty) (FontAwesomeIcons.facebookF, const Color(0xFF1877F2), tr('فيسبوك', 'Facebook'), c.facebook),
+      if (c.website.isNotEmpty) (LucideIcons.globe, CocoColors.text, tr('الموقع', 'Website'), c.website),
     ];
     return Column(children: [
-      const Text('تواصل مع CoCo Orders', style: TextStyle(fontSize: 13, color: CocoColors.muted)),
+      Text(tr('تواصل مع CoCo Orders', 'Contact CoCo Orders'), style: TextStyle(fontSize: 13, color: CocoColors.muted)),
       const SizedBox(height: 12),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         for (final (icon, color, label, url) in links)
@@ -51,6 +56,8 @@ class ContactLinks extends StatelessWidget {
             ),
           ),
       ]),
+      const SizedBox(height: 8),
+      TextButton(onPressed: openPrivacy, child: Text(tr('سياسة الخصوصية', 'Privacy policy'))),
     ]);
   }
 }

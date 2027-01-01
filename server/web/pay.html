@@ -51,7 +51,8 @@
     <div id="accounts" style="display:flex;flex-direction:column;gap:10px"></div>
     <form id="form" style="display:flex;flex-direction:column;gap:8px" novalidate>
       <label for="last4" class="mid">بعد التحويل، اكتب آخر 4 أرقام من رقم العملية</label>
-      <input id="last4" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000" aria-describedby="error tries">
+      <p class="small mid" id="hint" hidden>حوّلت من انستا باي إلى محفظة؟ اكتب آخر 4 أرقام من رقم موبايلك المسجل في انستا باي.</p>
+      <input id="last4" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000" aria-describedby="hint error tries">
       <p class="error" id="error" role="alert"></p>
       <button id="send">تأكيد التحويل</button>
       <p class="small mid" id="tries"></p>
@@ -89,7 +90,7 @@ const $ = (id) => document.getElementById(id);
 const api = '/v1/pay/' + encodeURIComponent(location.pathname.split('/').filter(Boolean).pop());
 const money = (piasters) => (piasters / 100).toLocaleString('en-US', { minimumFractionDigits: piasters % 100 ? 2 : 0 }) + ' ج.م';
 const ERRORS = {
-  invalid: 'اكتب آخر 4 أرقام من رقم العملية.',
+  invalid: 'اكتب آخر 4 أرقام.',
   no_tries: 'انتهت المحاولات. تواصل مع المتجر للتأكيد.',
   store_busy: 'لا يمكن التأكيد تلقائيًا الآن. تواصل مع المتجر.',
   slow_down: 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.',
@@ -166,16 +167,19 @@ function show(d) {
   if (c.phone) $('phone').href = 'tel:' + c.phone;
   $('why').textContent = d.last_claim
     ? 'إذا كنت قد حوّلت المبلغ فلا تحوّله مرة أخرى.' + (d.tries_left ? ' أعد المحاولة بالأرقام نفسها، أو صححها.' : ' ستتحدث هذه الصفحة وحدها إذا وصل التحويل.')
-    : 'انتهى الوقت قبل كتابة أرقام العملية. إذا كنت قد حوّلت المبلغ فلا تحوّله مرة أخرى، واكتب الأرقام بعد إعادة المحاولة.';
+    : 'انتهى الوقت قبل كتابة الأرقام. إذا كنت قد حوّلت المبلغ فلا تحوّله مرة أخرى، واكتب الأرقام بعد إعادة المحاولة.';
   if (!before || JSON.stringify(before.accounts) !== JSON.stringify(d.accounts)) accounts(d.accounts);
+  // From InstaPay to a wallet each side has a transaction number of its own; the mobile is in both.
+  const wallet = d.accounts.some((a) => a.type === 'wallet');
+  $('hint').hidden = !wallet;
   const waiting = is('pending') && d.last_claim && !editing;
   $('checking').hidden = !waiting;
   $('form').hidden = waiting;
   $('tries').textContent = 'المحاولات المتبقية: ' + d.tries_left;
   if (waiting) {
-    $('checking').replaceChildren('ننتظر وصول التحويل المنتهي بالأرقام ', el('b', '', d.last_claim), '. اترك الصفحة مفتوحة.');
+    $('checking').replaceChildren('ننتظر وصول التحويل بالأرقام ', el('b', '', d.last_claim), '. اترك الصفحة مفتوحة.' + (wallet ? ' ' + $('hint').textContent : ''));
     if (d.tries_left > 0) {
-      const edit = el('button', 'copy', 'تصحيح الأرقام');
+      const edit = el('button', 'copy', 'كتابة أرقام أخرى');
       edit.style.cssText = 'display:block;margin:10px auto 0';
       edit.onclick = () => { editing = true; show(now); $('last4').focus(); };
       $('checking').append(edit);

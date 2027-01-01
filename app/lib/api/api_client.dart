@@ -3,85 +3,76 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:http/http.dart' as http;
 
-/// The CoCo Orders API (services/api), the same one the dashboard uses. Change it with
-/// `--dart-define=COCO_API=http://10.0.2.2:8080/api/v1` for a local API on the Android emulator.
-const apiBase = String.fromEnvironment('COCO_API', defaultValue: 'https://dashboard.cocoorders.com/api/v1');
+import '../language.dart';
 
-/// The API address must be https: the phone sends its device key and the merchant's password
-/// to it, so a plain http address from a build flag would hand both to the network. The only
-/// exception is a local API in a debug build (the emulator, this computer).
-bool apiBaseAllowed(String base, {bool debug = kDebugMode}) {
-  final uri = Uri.tryParse(base);
-  if (uri == null || uri.host.isEmpty) return false;
+/// This app's version, sent with the phone's report (keep it equal to pubspec.yaml).
+const appVersion = '0.2.1';
+
+/// A server must be https: the phone's key and the transfers go to it. The only exception is a
+/// local server in a debug build (the emulator, this computer).
+bool serverAllowed(String server, {bool debug = kDebugMode}) {
+  final uri = Uri.tryParse(server);
+  if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty) return false;
   if (uri.scheme == 'https') return true;
   const local = {'localhost', '127.0.0.1', '10.0.2.2'};
   return debug && uri.scheme == 'http' && local.contains(uri.host);
 }
 
-/// This app's version, sent with the phone's report (keep it equal to pubspec.yaml).
-const appVersion = '0.1.0';
-
-/// An error the API answered with ({error, code, fields}); [message] is already Arabic.
+/// What the server, or the lack of one, answered. [message] is Arabic, for the merchant.
 class ApiError implements Exception {
-  ApiError(this.message, {this.code = '', this.fields = const {}, this.status = 0});
-  final String message;
+  ApiError(this.code, {this.status = 0});
   final String code;
 
   /// The HTTP status, 0 when the server never answered (no internet, timeout).
   final int status;
-  final Map<String, String> fields;
-  @override
-  String toString() => message;
-}
 
-class ApiClient {
-  ApiClient({http.Client? client}) : _http = client ?? http.Client() {
-    if (!apiBaseAllowed(apiBase)) {
-      throw StateError('COCO_API must be an https address.');
-    }
-  }
-  final http.Client _http;
-  /// The Authorization header: "Bearer <sign-in token>" or "Device <phone key>".
-  String? authorization;
-
-  Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body) =>
-      _send(() => _http.post(Uri.parse('$apiBase$path'), headers: _headers(), body: jsonEncode(body)));
-
-  Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) =>
-      _send(() => _http.put(Uri.parse('$apiBase$path'), headers: _headers(), body: jsonEncode(body)));
-
-  Future<Map<String, dynamic>> delete(String path) => _send(() => _http.delete(Uri.parse('$apiBase$path'), headers: _headers()));
-
-  Future<Map<String, dynamic>> get(String path) => _send(() => _http.get(Uri.parse('$apiBase$path'), headers: _headers()));
-
-  Map<String, String> _headers() => {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        if (authorization != null) 'Authorization': authorization!,
+  String get message => switch (code) {
+        'network' => tr('تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجددًا.', 'The server could not be reached. Check the internet and try again.'),
+        'bad_code' => tr('الكود غير صحيح أو انتهت مدته. أنشئ كودًا جديدًا من لوحة المتجر.', 'The code is wrong or has expired. Make a new one in the store dashboard.'),
+        'unauthorized' => tr('أُلغي ربط هذا الهاتف من المتجر. اربطه من جديد.', 'The store unlinked this phone. Link it again.'),
+        'too_many_phones' => tr('وصل المتجر إلى الحد الأقصى من الهواتف. ألغِ ربط هاتف قديم أولًا.', 'The store has reached its limit of phones. Unlink an old one first.'),
+        'slow_down' => tr('محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.', 'Too many tries. Wait a minute and try again.'),
+        _ => tr('الخادم لا يرد الآن. حاول بعد قليل.', 'The server is not answering now. Try again shortly.'),
       };
 
-  Future<Map<String, dynamic>> _send(Future<http.Response> Function() call) async {
+  @override
+  String toString() => code;
+}
+
+/// A CoCo Pay server (server/ in this repository), with this phone's key once it is linked.
+class ApiClient {
+  ApiClient(this.server, {this.key, http.Client? client}) : _http = client ?? http.Client() {
+    if (!serverAllowed(server)) throw StateError('The server must be an https address.');
+  }
+  final String server;
+  final String? key;
+  final http.Client _http;
+
+  Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body) => _send('POST', path, body);
+  Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) => _send('PUT', path, body);
+  Future<Map<String, dynamic>> delete(String path) => _send('DELETE', path);
+  Future<Map<String, dynamic>> get(String path) => _send('GET', path);
+
+  Future<Map<String, dynamic>> _send(String method, String path, [Map<String, dynamic>? body]) async {
     final http.Response res;
     try {
-      res = await call().timeout(const Duration(seconds: 20));
+      final req = http.Request(method, Uri.parse('$server$path'))
+        ..headers['Content-Type'] = 'application/json'
+        ..followRedirects = false; // the key goes to the linked server only
+      if (key != null) req.headers['Authorization'] = 'Bearer $key';
+      if (body != null) req.body = jsonEncode(body);
+      res = await Future(() async => http.Response.fromStream(await _http.send(req))).timeout(const Duration(seconds: 20));
     } catch (_) {
-      throw ApiError('تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجددًا.', code: 'network');
+      throw ApiError('network');
     }
-    Object? body;
+    Object? answer;
     try {
-      body = res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
+      answer = jsonDecode(utf8.decode(res.bodyBytes));
     } catch (_) {
-      body = null;
+      answer = null;
     }
-    if (res.statusCode >= 200 && res.statusCode < 300) {
-      return body is Map<String, dynamic> ? body : {'data': body};
-    }
-    if (body is Map<String, dynamic> && body['error'] is String) {
-      final rawFields = body['fields'];
-      final fields = rawFields is Map ? rawFields.map((k, v) => MapEntry('$k', '$v')) : const <String, String>{};
-      throw ApiError(body['error'] as String, code: '${body['code'] ?? ''}', fields: fields, status: res.statusCode);
-    }
-    throw ApiError(res.statusCode >= 500 ? 'الخادم لا يرد الآن. ستُحاول الرسائل مرة أخرى.' : 'حدث خطأ غير متوقع.',
-        code: 'internal_error', status: res.statusCode);
+    if (res.statusCode == 200 && answer is Map<String, dynamic>) return answer;
+    final error = answer is Map && answer['error'] is Map ? answer['error'] as Map : const {};
+    throw ApiError('${error['code'] ?? 'server'}', status: res.statusCode);
   }
 }

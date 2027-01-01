@@ -41,3 +41,97 @@ jobs:
           name: coco-pay-debug-apk
           path: app/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 14
+
+  release:
+    name: Build for phones
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "3.29.3", cache: true }
+      - run: flutter build apk --release --split-per-abi
+      - uses: actions/upload-artifact@v4 # small enough to send to a phone
+        with:
+          name: coco-pay-phone-apk
+          path: app/build/app/outputs/flutter-apk/app-*-release.apk
+          retention-days: 14
+      - run: flutter build appbundle --release
+        env: { FOR_PLAY: "1" }
+      - uses: actions/upload-artifact@v4 # not signed: store/sign.sh does it with the owner's key
+        with:
+          name: coco-pay-play-bundle
+          path: app/build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+  # The installed app on an Android phone (emulator) with real SMS: linked to the real server, then
+  # every screen one by one, as it ships and on a small phone with large letters.
+  phone:
+    name: On an Android phone (${{ matrix.trial }})
+    needs: [app, release]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { trial: linked, apk: app-debug.apk, script: phone.mjs }
+          - { trial: linked on Android 16, apk: app-debug.apk, script: phone.mjs, api: 36, target: google_apis }
+          - { trial: every part, apk: app-x86_64-release.apk, script: walk.mjs }
+          - { trial: small phone, apk: app-debug.apk, script: walk.mjs, small: "1" }
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 20
+    env:
+      ADMIN_KEY: ci-only-admin-key-ci-only-admin-key
+      SMALL: ${{ matrix.small }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: server/go.mod, cache-dependency-path: server/go.sum }
+      - uses: actions/download-artifact@v4
+        with: { pattern: coco-pay-*-apk, merge-multiple: true }
+      - name: Start the server
+        env:
+          DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+          SECRET_KEY: ci-only-secret-key-ci-only-secret-key
+          PUBLIC_URL: http://localhost:8080
+        run: |
+          (cd server && go build -o /tmp/coco-pay .)
+          nohup /tmp/coco-pay > /tmp/coco-pay.log 2>&1 &
+          curl -sf --retry 20 --retry-connrefused --retry-delay 1 localhost:8080/healthz
+      - name: Let the emulator use the machine's own processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api || 34 }}
+          target: ${{ matrix.target || 'default' }} # without Google's apps: lighter, its home screen does not hang
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          cores: 4
+          ram-size: 4096M
+          # The action's own options, and no Vulkan: the emulator itself died in it ("Failed to unbox VkDeviceMemory").
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -feature -Vulkan
+          script: |
+            adb install ${{ matrix.apk }}
+            node app/test/${{ matrix.script }} || (timeout 30 adb exec-out screencap -p > failed.png; timeout 30 adb logcat -d | grep -E "flutter +:|CocoService|FATAL|AndroidRuntime: +(at|java|Caused)" | tail -60; tail -20 /tmp/coco-pay.log; exit 1)
+      - uses: actions/upload-artifact@v4 # the screen where it stopped; the film of the walk
+        if: always()
+        with:
+          name: trial-${{ matrix.script }}-${{ matrix.small }}-${{ matrix.api }}
+          path: |
+            failed.png
+            walk.mp4
+          if-no-files-found: ignore
+          retention-days: 7
