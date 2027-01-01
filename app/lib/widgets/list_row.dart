@@ -18,7 +18,8 @@ class ListRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    // One thing to a screen reader, apart from the row next to it.
+    return MergeSemantics(child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(CocoRadius.container),
       child: Padding(
@@ -51,7 +52,7 @@ class ListRow extends StatelessWidget {
             Icon(arabic ? LucideIcons.chevronLeft : LucideIcons.chevronRight, size: 18, color: CocoColors.muted),
         ]),
       ),
-    );
+    ));
   }
 }
 
