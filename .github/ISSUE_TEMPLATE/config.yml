@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security hole / ثغرة أمنية
+    url: https://github.com/sameh-abdelsalam/coco-pay/security/advisories/new
+    about: Report it in private. أبلغ عنها بشكل خاص.
+  - name: Guide / الدليل
+    url: https://github.com/sameh-abdelsalam/coco-pay/blob/main/docs/guide.ar.md
+    about: How to run it and link a store. التشغيل والربط.

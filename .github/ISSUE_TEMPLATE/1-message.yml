@@ -1,0 +1,30 @@
+name: A message was not read / رسالة لم تُقرأ
+description: The app missed a transfer SMS or read it wrong. التطبيق لم يقرأ رسالة تحويل أو قرأها خطأ.
+title: "Message: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Change every name, mobile, account, transaction number and balance first, and keep the number of digits.
+        هذه الصفحة عامة. غيّر كل اسم ورقم موبايل وحساب ورقم عملية ورصيد أولًا، واترك عدد الأرقام كما هو.
+  - type: input
+    id: sender
+    attributes: { label: "Sender / اسم المرسل", placeholder: VF-Cash }
+    validations: { required: true }
+  - type: textarea
+    id: text
+    attributes: { label: "The message, with changed details / نص الرسالة بعد تغيير البيانات", render: text }
+    validations: { required: true }
+  - type: dropdown
+    id: result
+    attributes:
+      label: What happened / ماذا حدث
+      options: ["Not shown / لم تظهر", "Shown as unclear / ظهرت غير واضحة", "Wrong amount or digits / مبلغ أو أرقام خطأ", "Read, but it is not a transfer to me / قُرئت وهي ليست تحويلًا لي"]
+    validations: { required: true }
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Privacy / الخصوصية
+      options:
+        - label: I changed every personal detail / غيّرت كل البيانات الشخصية
+          required: true
