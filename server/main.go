@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -85,15 +86,29 @@ func main() {
 	s := newServer(cfg, pool)
 	go s.work(ctx)
 	srv := &http.Server{Addr: cfg.addr, Handler: s.routes(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 2 * time.Minute}
+	ln, err := net.Listen("tcp", cfg.addr)
+	if err == nil {
+		slog.Info("coco-pay is running", "addr", cfg.addr, "url", cfg.publicURL)
+		err = serve(ctx, srv, ln)
+	}
+	if err != nil {
+		slog.Error("server", "error", err)
+		os.Exit(1)
+	}
+}
+
+// serve answers until ctx ends, then takes no new request and waits for the ones it has: an update
+// must not cut a customer's confirmation in the middle.
+func serve(ctx context.Context, srv *http.Server, ln net.Listener) error {
+	finished := make(chan error, 1)
 	go func() {
 		<-ctx.Done()
 		end, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		_ = srv.Shutdown(end)
+		finished <- srv.Shutdown(end)
 	}()
-	slog.Info("coco-pay is running", "addr", cfg.addr, "url", cfg.publicURL)
-	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
-		slog.Error("server", "error", err)
-		os.Exit(1)
+	if err := srv.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
+		return err
 	}
+	return <-finished
 }
