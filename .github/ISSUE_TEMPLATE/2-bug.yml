@@ -1,0 +1,14 @@
+name: Something is wrong / مشكلة
+description: In the app, the server or the payment page. في التطبيق أو السيرفر أو صفحة الدفع.
+body:
+  - type: dropdown
+    id: part
+    attributes: { label: "Where / أين", options: ["App / التطبيق", "Server / السيرفر", "Payment page / صفحة الدفع", "Guide / الدليل"] }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: "What happened, and what you expected / ماذا حدث وماذا توقعت", description: "Write the steps. No keys, mobiles or names. اكتب الخطوات بدون مفاتيح أو أرقام أو أسماء." }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: "Version, phone and Android / الإصدار والهاتف ونسخة أندرويد", placeholder: "0.2.1, realme, Android 14" }

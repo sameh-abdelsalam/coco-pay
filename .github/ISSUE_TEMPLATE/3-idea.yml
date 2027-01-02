@@ -1,0 +1,7 @@
+name: Idea / اقتراح
+description: Something CoCo Pay should do. شيء تحتاجه من كوكو باي.
+body:
+  - type: textarea
+    id: need
+    attributes: { label: "What you need, and why / ماذا تحتاج ولماذا" }
+    validations: { required: true }

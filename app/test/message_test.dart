@@ -2,7 +2,7 @@ import 'package:coco_pay/reader/message.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The wordings here are made up after the usual shapes of wallet and bank messages. Real ones, with
-// the personal parts changed, are added as they come (PLAN.md, stage 0).
+// the personal parts changed, are added as they come (docs/PLAN.md, stage 0).
 void main() {
   void transfer(String body, int piasters, List<String> last4) {
     final r = readMessage(body);
